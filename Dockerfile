@@ -6,5 +6,6 @@ ENV UV_LINK_MODE=copy
 COPY pyproject.toml uv.lock /app/
 COPY src /app/src
 COPY tests /app/tests
+COPY demo /app/demo
 RUN uv sync --frozen
 CMD ["uv","run","pytest","-q"]
