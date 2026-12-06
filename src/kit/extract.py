@@ -143,6 +143,7 @@ def parse_order_file(path: str | Path) -> List[Order]:
     if suffix == ".xlsx":
         wb = openpyxl.load_workbook(p, read_only=True, data_only=True)
         ws = wb[wb.sheetnames[0]]
+        sheet_label = f" · {ws.title}"
         rows = [list(row) for row in ws.iter_rows(values_only=True)]
     elif suffix == ".csv":
         with p.open("r", encoding="utf-8-sig") as f:
@@ -154,6 +155,7 @@ def parse_order_file(path: str | Path) -> List[Order]:
                 dialect = csv.Sniffer().sniff(sample, delimiters=";")
             reader = csv.reader(f, dialect)
             rows = list(reader)
+        sheet_label = ""
     else:
         raise UnknownTemplateError(f"Unsupported file type: {suffix}")
 
@@ -192,7 +194,7 @@ def parse_order_file(path: str | Path) -> List[Order]:
     orders_dict: Dict[str, Order] = {}
     lines_by_order: Dict[str, List[Line]] = {}
 
-    for row in rows[header_index + 1 :]:
+    for row_no, row in enumerate(rows[header_index + 1 :], start=header_index + 2):
         # Skip fully empty rows.
         if not any(cell for cell in row if cell is not None and str(cell).strip()):
             continue
@@ -227,6 +229,7 @@ def parse_order_file(path: str | Path) -> List[Order]:
             qty=extracted.get("qty"),
             unit=extracted.get("unit", "").strip() if "unit" in column_map else "",
             amount=extracted.get("amount"),
+            source=f"{p.name}{sheet_label} · row {row_no}",
         )
         orders_dict[order_no_norm].lines.append(line)
 

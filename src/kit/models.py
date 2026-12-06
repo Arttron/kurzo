@@ -12,6 +12,7 @@ class Line:
     qty: Decimal
     unit: str
     amount: Decimal  # amount is before VAT
+    source: str = ""
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,8 @@ class Discrepancy:
     actual: Decimal | None
     difference: Decimal | None
     message: str
+    expected_source: str = ""
+    actual_source: str = ""
 
 
 @dataclass

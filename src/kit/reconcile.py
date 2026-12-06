@@ -28,6 +28,54 @@ def _aggregate(lines: List[Line]) -> dict[str, tuple[str, Decimal, Decimal]]:
     return agg
 
 
+
+import dataclasses
+
+def _sources(lines) -> dict[str, str]:
+    """Map normalized key to source of first line with that key."""
+    sources: dict[str, str] = {}
+    for line in lines:
+        k = _key(line.name)
+        sources.setdefault(k, line.source)
+    return sources
+
+def _attach_sources(discrepancies, order, cert, inv) -> list[Discrepancy]:
+    """Attach source information to discrepancies based on kind."""
+    o = _sources(order.lines) if order else {}
+    c = _sources(cert.lines) if cert else {}
+    i = _sources(inv.lines) if inv else {}
+    updated: list[Discrepancy] = []
+    for d in discrepancies:
+        if d.line is None:
+            updated.append(d)
+            continue
+        k = _key(d.line)
+        expected_src = ""
+        actual_src = ""
+        if d.kind == "quantity_mismatch":
+            expected_src = o.get(k, "")
+            actual_src = c.get(k, "")
+        elif d.kind == "line_missing_in_certificate":
+            expected_src = o.get(k, "")
+            actual_src = ""
+        elif d.kind == "line_not_in_order":
+            expected_src = ""
+            actual_src = c.get(k, "")
+        elif d.kind == "amount_mismatch":
+            expected_src = c.get(k, "")
+            actual_src = i.get(k, "")
+        elif d.kind == "line_missing_in_invoice":
+            expected_src = c.get(k, "")
+            actual_src = ""
+        elif d.kind == "line_not_in_certificate":
+            expected_src = ""
+            actual_src = i.get(k, "")
+        else:
+            expected_src = ""
+            actual_src = ""
+        updated.append(dataclasses.replace(d, expected_source=expected_src, actual_source=actual_src))
+    return updated
+
 def reconcile(
     orders: List[Order],
     certificates: List[Certificate],
@@ -209,6 +257,7 @@ def reconcile(
         if status == "matched" and discrepancies:
             status = "discrepancy"
 
+        discrepancies = _attach_sources(discrepancies, order, cert, inv)
         results.append(OrderResult(order_no=order_no, status=status, discrepancies=discrepancies))
 
     return results

@@ -43,6 +43,23 @@ def _pdf_text(path: str | Path) -> str:
         doc.close()
 
 
+def _pdf_pages(path: str | Path) -> List[str]:
+    doc = pdfium.PdfDocument(str(path))
+    try:
+        return [doc.get_page(i).get_textpage().get_text_range() for i in range(len(doc))]
+    finally:
+        doc.close()
+
+
+
+def _all_lines(path: str | Path, pattern: str) -> List[Line]:
+    items: List[Line] = []
+    for page_no, page_text in enumerate(_pdf_pages(path), start=1):
+        items.extend(_parse_lines(page_text, pattern, file_name=Path(path).name, page_no=page_no))
+    return items
+
+
+
 def _tables(section: str) -> Tuple[Dict[str, str], Dict[str, str]]:
     """Load the TOML templates and return the ``pdf`` section and the
     requested ``section`` (e.g. ``certificate`` or ``invoice``).
@@ -69,7 +86,7 @@ def _find(pattern: str, text: str) -> str | None:
     return m.group("v").strip() if m else None
 
 
-def _parse_lines(text: str, pattern: str) -> List[Line]:
+def _parse_lines(text: str, pattern: str, file_name: str = "", page_no: int | None = None) -> List[Line]:
     """Parse table lines matching *pattern* and return a list of
     :class:`kit.models.Line`.
     """
@@ -86,7 +103,8 @@ def _parse_lines(text: str, pattern: str) -> List[Line]:
         qty = parse_decimal(m["qty"])
         unit = m["unit"].strip()
         amount = parse_decimal(m["amount"])
-        lines.append(Line(name=name, qty=qty, unit=unit, amount=amount))
+        source = f"{file_name} · p.{page_no}" if page_no is not None else ""
+        lines.append(Line(name=name, qty=qty, unit=unit, amount=amount, source=source))
     return lines
 
 # ---------------------------------------------------------------------------
@@ -118,7 +136,7 @@ def parse_certificate_pdf(path: str | Path) -> Certificate:
     date_val = parse_date(date_str) if date_str else None
 
     # Line items
-    line_items = _parse_lines(text, pdf_pat["line"])
+    line_items = _all_lines(path, pdf_pat["line"])
     if not line_items:
         raise UnknownTemplateError("No line items found")
 
@@ -157,7 +175,7 @@ def parse_invoice_pdf(path: str | Path) -> Invoice:
     date_val = parse_date(date_str) if date_str else None
 
     # Line items
-    line_items = _parse_lines(text, pdf_pat["line"])
+    line_items = _all_lines(path, pdf_pat["line"])
     if not line_items:
         raise UnknownTemplateError("No line items found")
 

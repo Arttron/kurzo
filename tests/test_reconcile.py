@@ -164,3 +164,45 @@ def test_multiple_certificates():
     res = results[0]
     # cert1 should be used, no discrepancy
     assert res.status == "matched"
+
+
+def test_quantity_mismatch_sources():
+    order_lines = [Line("Item B", Decimal("8"), "pcs", Decimal("800.00"), source="o.xlsx · S · row 2")]
+    order = make_order("ORD-002", order_lines)
+
+    cert_lines = [Line("Item B", Decimal("10"), "pcs", Decimal("800.00"), source="a.pdf · p.1")]
+    cert = make_certificate("CERT-002", "ORD-002", cert_lines, Decimal("800.00"))
+
+    inv_lines = [Line("Item B", Decimal("8"), "pcs", Decimal("800.00"), source="saskaita_118.pdf · p.1")]
+    inv = make_invoice("INV-002", "ORD-002", inv_lines, Decimal("800.00"), Decimal("168.00"), Decimal("968.00"))
+
+    results = reconcile([order], [cert], [inv])
+    res = results[0]
+    assert res.status == "discrepancy"
+    assert len(res.discrepancies) == 1
+    d = res.discrepancies[0]
+    assert d.kind == "quantity_mismatch"
+    assert d.difference == Decimal("2")
+    assert d.expected_source == "o.xlsx · S · row 2"
+    assert d.actual_source == "a.pdf · p.1"
+
+
+def test_amount_mismatch_sources():
+    order_lines = [Line("Item C", Decimal("8"), "pcs", Decimal("800.00"), source="a.pdf · p.1")]
+    order = make_order("ORD-003", order_lines)
+
+    cert_lines = [Line("Item C", Decimal("8"), "pcs", Decimal("800.00"), source="a.pdf · p.1")]
+    cert = make_certificate("CERT-003", "ORD-003", cert_lines, Decimal("800.00"))
+
+    inv_lines = [Line("Item C", Decimal("8"), "pcs", Decimal("1000.00"), source="saskaita_118.pdf · p.1")]
+    inv = make_invoice("INV-003", "ORD-003", inv_lines, Decimal("800.00"), Decimal("168.00"), Decimal("968.00"))
+
+    results = reconcile([order], [cert], [inv])
+    res = results[0]
+    assert res.status == "discrepancy"
+    assert len(res.discrepancies) == 1
+    d = res.discrepancies[0]
+    assert d.kind == "amount_mismatch"
+    assert d.difference == Decimal("200.00")
+    assert d.expected_source == "a.pdf · p.1"
+    assert d.actual_source == "saskaita_118.pdf · p.1"

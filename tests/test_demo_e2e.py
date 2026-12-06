@@ -49,3 +49,10 @@ def test_demo_without_certificate():
     results = reconcile(orders, [], [parse_invoice_pdf(Path(__file__).resolve().parent.parent / "demo" / "saskaita_118.pdf")])
     assert len(results) == 1
     assert results[0].status == "missing_certificate"
+
+
+def test_demo_discrepancy_sources():
+    results = run_demo()
+    discrepancy = results[0].discrepancies[0]
+    assert discrepancy.expected_source == "aktas_118.pdf · p.1"
+    assert discrepancy.actual_source == "saskaita_118.pdf · p.1"

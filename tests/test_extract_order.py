@@ -71,3 +71,10 @@ def test_multiple_orders(tmp_path):
     assert len(orders) == 2
     nums = sorted(o.number for o in orders)
     assert nums == ["A-1", "B-2"]
+
+
+def test_demo_xlsx_source():
+    demo_path = Path(__file__).resolve().parent.parent / "demo" / "uzsakymai.xlsx"
+    orders = extract.parse_order_file(demo_path)
+    order = orders[0]
+    assert order.lines[0].source == "uzsakymai.xlsx · Užsakymai · row 2"
