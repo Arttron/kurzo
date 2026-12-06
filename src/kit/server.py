@@ -11,6 +11,11 @@ def create_app() -> FastAPI:
     async def health():
         return {"status": "ok", "version": "0.1.0"}
 
+    @app.get('/api/config')
+    async def get_config():
+        from kit.config import get_settings
+        return {"ollama_url": get_settings().ollama_url}
+
     return app
 
 app = create_app()

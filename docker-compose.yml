@@ -1,0 +1,15 @@
+services:
+  test:
+    build: .
+    environment:
+      KIT_OLLAMA_URL: http://ollama:11434
+  ollama:
+    image: ollama/ollama:latest
+    profiles:
+      - "ollama"
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+volumes:
+  ollama: {}
