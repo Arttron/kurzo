@@ -3,7 +3,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')
 import pytest
 from datetime import date
 from decimal import Decimal
-from src.kit.numbers import parse_decimal, parse_date, normalize_order_no
+from kit.numbers import parse_decimal, parse_date, normalize_order_no
 
 
 def test_parse_decimal_examples():

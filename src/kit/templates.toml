@@ -1,0 +1,8 @@
+[order.columns]
+order_no = ["užsakymo nr.", "užsakymo numeris", "užsakymas", "order no", "номер заказа", "заказ №"]
+date = ["data", "užsakymo data", "дата"]
+customer = ["klientas", "pirkėjas", "клиент", "заказчик"]
+name = ["pozicija", "pavadinimas", "prekė/paslauga", "позиция", "наименование"]
+qty = ["kiekis", "количество"]
+unit = ["mato vnt.", "vnt.", "ед. изм."]
+amount = ["suma be pvm", "suma", "сумма без ндс"]

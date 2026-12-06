@@ -5,7 +5,7 @@ import sys
 from decimal import Decimal
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-from src.kit.models import Line, Order
+from kit.models import Line, Order
 
 
 def test_line_and_order():
