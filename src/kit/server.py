@@ -4,6 +4,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import Response
+from fastapi.staticfiles import StaticFiles
 
 from kit import service
 
@@ -73,6 +74,11 @@ def create_app() -> FastAPI:
                 'Content-Disposition': f'attachment; filename="reconciliation-{run_id}.csv"',
             },
         )
+
+    static_dir = Path(__file__).parent / 'static'
+    if static_dir.is_dir():
+        # Mounted last so that /api/* routes take precedence.
+        app.mount('/', StaticFiles(directory=static_dir, html=True), name='static')
 
     return app
 
