@@ -6,3 +6,20 @@ name = ["pozicija", "pavadinimas", "prekė/paslauga", "позиция", "наи�
 qty = ["kiekis", "количество"]
 unit = ["mato vnt.", "vnt.", "ед. изм."]
 amount = ["suma be pvm", "suma", "сумма без ндс"]
+
+[pdf]
+line = '^(?P<name>.+?)\s+(?P<qty>\d+(?:[.,]\d+)?)\s+(?P<unit>[^\W\d_]+\.?)\s+(?P<amount>\d[\d ]*[.,]\d{2})$'
+
+[certificate]
+number = 'AKTAS\s+Nr\.?\s*(?P<v>\S+)'
+order_no = 'Užsakymo\s+Nr\.?:?\s*(?P<v>\S+)'
+date = 'Data:?\s*(?P<v>\d{4}[-.]\d{2}[-.]\d{2}|\d{2}\.\d{2}\.\d{4})'
+total = 'Viso\s+be\s+PVM:?\s*(?P<v>\d[\d ]*[.,]\d{2})'
+
+[invoice]
+number = 'Serija\s+ir\s+Nr\.?:?\s*(?P<v>\S.*?)\s*$'
+order_no = 'Užsakymo\s+Nr\.?:?\s*(?P<v>\S+)'
+date = 'Data:?\s*(?P<v>\d{4}[-.]\d{2}[-.]\d{2}|\d{2}\.\d{2}\.\d{4})'
+net = 'Suma\s+be\s+PVM:?\s*(?P<v>\d[\d ]*[.,]\d{2})'
+vat = 'PVM\s+\d+\s*%:?\s*(?P<v>\d[\d ]*[.,]\d{2})'
+total = 'Suma\s+su\s+PVM:?\s*(?P<v>\d[\d ]*[.,]\d{2})'
