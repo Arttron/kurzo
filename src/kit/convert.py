@@ -212,7 +212,8 @@ def _docling_markdown(p: Path, build) -> str:
         return _docling_convert(p, build)
 
 
-def _docling_convert(p: Path, build) -> str:
+def get_converter(build):
+    """Build or return a cached DocumentConverter for the given build config."""
     from docling.document_converter import DocumentConverter, PdfFormatOption, ImageFormatOption
     from docling.datamodel.base_models import InputFormat
     from docling.datamodel.pipeline_options import PdfPipelineOptions, TesseractCliOcrOptions
@@ -246,7 +247,11 @@ def _docling_convert(p: Path, build) -> str:
         )
         _converter_cache[cache_key] = converter
 
-    converter = _converter_cache[cache_key]
+    return _converter_cache[cache_key]
+
+
+def _docling_convert(p: Path, build) -> str:
+    converter = get_converter(build)
     result = converter.convert(str(p))
     doc = result.document
 
