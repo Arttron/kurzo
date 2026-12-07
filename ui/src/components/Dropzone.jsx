@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { useI18n } from '../i18n.jsx';
 
-export default function Dropzone({ onFiles, onDemo, busy, hint, statusText }) {
+export default function Dropzone({ onFiles, onDemo, busy, hint, statusText, accept = ".xlsx,.csv,.pdf" }) {
   const { t } = useI18n();
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef(null);
@@ -25,7 +25,7 @@ export default function Dropzone({ onFiles, onDemo, busy, hint, statusText }) {
         ref={inputRef}
         type="file"
         multiple
-        accept=".xlsx,.csv,.pdf"
+        accept={accept}
         className="visually-hidden"
         aria-label={t.ui.browse}
         onChange={(e) => {

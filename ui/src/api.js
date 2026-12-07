@@ -26,3 +26,29 @@ export async function indexFiles(files) {
 export function csvUrl(runId) {
 	return `/api/runs/${runId}/csv`;
 }
+
+export async function listKbDocs() {
+	return parse(await fetch('/api/kb/docs'));
+}
+
+export async function uploadKbDocs(files) {
+	const body = new FormData();
+	for (const f of files) body.append('files', f, f.name);
+	return parse(await fetch('/api/kb/docs', { method: 'POST', body }));
+}
+
+export async function getKbDoc(name) {
+	return parse(await fetch(`/api/kb/docs/${encodeURIComponent(name)}`));
+}
+
+export async function saveKbDoc(name, markdown) {
+	return parse(await fetch(`/api/kb/docs/${encodeURIComponent(name)}`, {
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ markdown }),
+	}));
+}
+
+export async function deleteKbDoc(name) {
+	return parse(await fetch(`/api/kb/docs/${encodeURIComponent(name)}`, { method: 'DELETE' }));
+}
