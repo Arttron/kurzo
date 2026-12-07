@@ -70,6 +70,29 @@ class SearchIndex:
         )
         return [c for c, _ in result.items]
 
+    def evidence_chunks(self, run: dict) -> list[StoredChunk]:
+        """Chunks that contain the discrepancy lines, one per (source document, line)."""
+        found: list[StoredChunk] = []
+        seen: set[int] = set()
+        for result in run.get("results", []):
+            for d in result.get("discrepancies", []):
+                line = d.get("line")
+                if not line:
+                    continue
+                for source in (d.get("expected_source"), d.get("actual_source")):
+                    if not source:
+                        continue
+                    doc = source.split(" · ")[0]
+                    with self._lock:
+                        ids = [i for i, _ in self.store.bm25_search(line, limit=30)]
+                        candidates = self.store.get(ids)
+                    for chunk in candidates:
+                        if chunk.doc == doc and line.casefold() in chunk.text.casefold() and chunk.id not in seen:
+                            seen.add(chunk.id)
+                            found.append(chunk)
+                            break
+        return found
+
     def excerpts(self, question: str, run: dict | None = None) -> list[Excerpt]:
         """Build numbered excerpts: discrepancy excerpts first, then retrieved chunks."""
         ex = []
@@ -78,8 +101,11 @@ class SearchIndex:
 
             ex = discrepancy_excerpts(run)
 
+        chunks = self.evidence_chunks(run) if run is not None else []
+        seen = {c.id for c in chunks}
+        chunks += [c for c in self.retrieve(question) if c.id not in seen]
         n = len(ex) + 1
-        for chunk in self.retrieve(question):
+        for chunk in chunks:
             ex.append(Excerpt(n, chunk.source, chunk.text))
             n += 1
         return ex
