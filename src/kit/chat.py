@@ -27,6 +27,11 @@ SYSTEM_PROMPT = (
     "kaip [1], [2]. Jei ištraukose atsakymo nėra, taip ir pasakyk."
 )
 
+GENERAL_PROMPT = (
+    "Tu esi naudingas asistentas, veikiantis šiame kompiuteryje be interneto. "
+    "Atsakyk vartotojo kalba, aiškiai ir glaustai. Jei nežinai, taip ir pasakyk."
+)
+
 NO_ANSWER = "Indeksuotuose dokumentuose atsakymo nerasta."
 
 
@@ -61,28 +66,31 @@ def build_messages(question: str, excerpts: list[Excerpt], lang: str | None = No
     ]
 
 
-def stream_answer(
-    question: str,
-    excerpts: list[Excerpt],
-    model: str | None = None,
-    url: str | None = None,
-    timeout: float = 300.0,
-    lang: str | None = None,
-):
-    """Yield text pieces from Ollama's streaming chat endpoint."""
-    if not excerpts:
-        yield NO_ANSWER
-        return
+def _lang_hint(question: str, lang: str | None) -> str:
+    """Return the language hint suffix matching build_messages logic."""
+    if re.search(r"[Ѐ-ӿ]", question):
+        return "\n\nAtsakyk rusų kalba (отвечай на русском языке)."
+    if lang == 'ru':
+        return "\n\nAtsakyk rusų kalba (отвечай на русском языке)."
+    if lang == 'en':
+        return "\n\nAnswer in English."
+    return ""
 
-    model = model or chat_model()
-    base = url or get_settings().ollama_url
-    endpoint = f"{base}/api/chat"
+
+def _stream_ollama(
+    messages: list[dict],
+    model: str,
+    url: str,
+    timeout: float,
+):
+    """Internal: send *messages* to Ollama and yield content chunks."""
+    endpoint = f"{url}/api/chat"
 
     body = {
         "model": model,
         "stream": True,
         "options": {"temperature": 0.2},
-        "messages": build_messages(question, excerpts, lang=lang),
+        "messages": messages,
     }
 
     if model.startswith("qwen3"):
@@ -111,6 +119,78 @@ def stream_answer(
         raise ChatError(f"{endpoint}: {exc}") from exc
     except json.JSONDecodeError as exc:
         raise ChatError(f"{endpoint}: bad response: {exc}") from exc
+
+
+def stream_answer(
+    question: str,
+    excerpts: list[Excerpt],
+    model: str | None = None,
+    url: str | None = None,
+    timeout: float = 300.0,
+    lang: str | None = None,
+):
+    """Yield text pieces from Ollama's streaming chat endpoint."""
+    if not excerpts:
+        yield NO_ANSWER
+        return
+
+    model = model or chat_model()
+    base = url or get_settings().ollama_url
+
+    yield from _stream_ollama(
+        build_messages(question, excerpts, lang=lang), model, base, timeout
+    )
+
+
+def build_chat_messages(
+    question: str,
+    history: list[dict],
+    excerpts: list[Excerpt] | None,
+    lang: str | None = None,
+) -> list[dict]:
+    """Build messages for a chat turn (with or without knowledge base).
+
+    When *excerpts* is None the general system prompt is used.
+    When *excerpts* is given the KB system prompt is used.
+    """
+    if excerpts is None:
+        msgs: list[dict] = [
+            {"role": "system", "content": GENERAL_PROMPT},
+        ]
+        msgs.extend(history)
+        msgs.append({"role": "user", "content": question + _lang_hint(question, lang)})
+        return msgs
+
+    # KB mode: use build_messages to construct the user message
+    kb_user = build_messages(question, excerpts, lang)[1]
+    msgs = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+    ]
+    msgs.extend(history)
+    msgs.append(kb_user)
+    return msgs
+
+
+def stream_chat(
+    question: str,
+    history: list[dict],
+    excerpts: list[Excerpt] | None = None,
+    model: str | None = None,
+    url: str | None = None,
+    timeout: float = 300.0,
+    lang: str | None = None,
+):
+    """Yield text pieces from Ollama for a chat conversation turn."""
+    if excerpts is not None and len(excerpts) == 0:
+        yield NO_ANSWER
+        return
+
+    model = model or chat_model()
+    base = url or get_settings().ollama_url
+
+    yield from _stream_ollama(
+        build_chat_messages(question, history, excerpts, lang=lang), model, base, timeout
+    )
 
 
 def _lt_number(value) -> str:
