@@ -192,4 +192,4 @@ class TestDiscrepancyExcerpts:
         assert excerpts[1].source == "saskaita_118.pdf · p.1"
         assert excerpts[2].n == 3
         assert excerpts[2].source == "Suderinimas · UZS-2026-118"
-        assert "skirtumas 200.00" in excerpts[2].text
+        assert "skirtumas 200,00" in excerpts[2].text

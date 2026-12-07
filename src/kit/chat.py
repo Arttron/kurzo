@@ -3,9 +3,11 @@
 
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 
 from kit.config import get_settings
 
@@ -47,6 +49,8 @@ def build_messages(question: str, excerpts: list[Excerpt]) -> list[dict]:
         + "\n\nKlausimas: "
         + question
     )
+    if re.search(r"[Ѐ-ӿ]", question):
+        user_content += "\n\nAtsakyk rusų kalba (отвечай на русском языке)."
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": user_content},
@@ -104,6 +108,25 @@ def stream_answer(
         raise ChatError(f"{endpoint}: bad response: {exc}") from exc
 
 
+def _lt_number(value) -> str:
+    """Format '1000.00' as '1 000,00' (Lithuanian style); pass other values through."""
+    if value is None:
+        return "—"
+    try:
+        number = Decimal(str(value))
+    except InvalidOperation:
+        return str(value)
+    sign = "-" if number < 0 else ""
+    whole, _, frac = f"{abs(number):f}".partition(".")
+    groups = []
+    while len(whole) > 3:
+        groups.insert(0, whole[-3:])
+        whole = whole[:-3]
+    groups.insert(0, whole)
+    text = sign + " ".join(groups)
+    return text + ("," + frac if frac else "")
+
+
 def discrepancy_excerpts(run: dict, start: int = 1) -> list[Excerpt]:
     """Build excerpts from a reconciliation run's discrepancies.
 
@@ -116,12 +139,12 @@ def discrepancy_excerpts(run: dict, start: int = 1) -> list[Excerpt]:
         for d in r.get("discrepancies", []):
             if d.get("expected_source"):
                 excerpts.append(
-                    Excerpt(n, d["expected_source"], f"{d['line']}: {d['expected']}")
+                    Excerpt(n, d["expected_source"], f"{d['line']}: {_lt_number(d['expected'])}")
                 )
                 n += 1
             if d.get("actual_source"):
                 excerpts.append(
-                    Excerpt(n, d["actual_source"], f"{d['line']}: {d['actual']}")
+                    Excerpt(n, d["actual_source"], f"{d['line']}: {_lt_number(d['actual'])}")
                 )
                 n += 1
             excerpts.append(
@@ -130,8 +153,8 @@ def discrepancy_excerpts(run: dict, start: int = 1) -> list[Excerpt]:
                     f"Suderinimas · {r['order_no']}",
                     (
                         f"{d['kind']}, eilutė '{d['line']}': "
-                        f"tikėtina {d['expected']}, faktiška {d['actual']}, "
-                        f"skirtumas {d['difference']}"
+                        f"tikėtina {_lt_number(d['expected'])}, faktiška {_lt_number(d['actual'])}, "
+                        f"skirtumas {_lt_number(d['difference'])}"
                     ),
                 )
             )
