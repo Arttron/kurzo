@@ -134,3 +134,117 @@ def chunk_table(rows: list[list], doc: str, sheet: str | None = None) -> list[Ch
         ))
 
     return chunks
+
+
+PAGE_MARK_RE = re.compile(r'^<!--\s*page\s+(\d+)\s*-->\s*$')
+
+
+def _parse_markdown_table_block(lines: list[str]) -> list[list[str]] | None:
+    """Parse a block of markdown table lines into rows (header + data).
+
+    Returns None if the table has fewer than 2 data rows after dropping separators.
+    """
+    parsed_rows: list[list[str]] = []
+    separator_re = re.compile(r'^:?-{3,}:?$')
+
+    for line in lines:
+        stripped = line.strip()
+        if not stripped.startswith('|'):
+            continue
+        # Strip leading/trailing '|', split on '|', strip each cell
+        cells = [c.strip() for c in stripped.strip('|').split('|')]
+        # Check if this is a separator row
+        if all(separator_re.match(c) for c in cells):
+            continue
+        parsed_rows.append(cells)
+
+    if len(parsed_rows) < 2:
+        return None
+    return parsed_rows
+
+
+def chunk_markdown(md: str, doc: str, max_chars: int = 1200) -> list[Chunk]:
+    """Split markdown into pages, then into text and table chunks."""
+    all_lines = md.splitlines()
+
+    # Split into pages: list of (page_num_or_None, lines_for_that_page)
+    pages: list[tuple[int | None, list[str]]] = []
+    current_page: int | None = None
+    current_lines: list[str] = []
+
+    for line in all_lines:
+        m = PAGE_MARK_RE.match(line)
+        if m:
+            pages.append((current_page, current_lines))
+            current_page = int(m.group(1))
+            current_lines = []
+        else:
+            current_lines.append(line)
+    pages.append((current_page, current_lines))
+
+    heading_re = re.compile(r'^(#{1,6})\s+(.*?)\s*$')
+    table_count = 0
+    results: list[Chunk] = []
+
+    for page_num, page_lines in pages:
+        text_chunks: list[Chunk] = []
+        table_chunks: list[Chunk] = []
+
+        # Separate table blocks from plain text
+        plain_lines: list[str] = []
+        table_block_lines: list[str] | None = None
+        last_heading: str = ""
+
+        for line in page_lines:
+            # Check for heading
+            hm = heading_re.match(line)
+            if hm:
+                last_heading = hm.group(2).strip()
+
+            # Check if line starts a table (stripped starts with '|')
+            if line.strip().startswith('|'):
+                if table_block_lines is None:
+                    table_block_lines = []
+                table_block_lines.append(line)
+            else:
+                if table_block_lines is not None:
+                    # End of table block — process it
+                    rows = _parse_markdown_table_block(table_block_lines)
+                    if rows is not None:
+                        table_count += 1
+                        if last_heading:
+                            label = last_heading
+                        else:
+                            label = f'table {table_count}'
+                        if page_num is not None:
+                            label = f'p.{page_num} · {label}'
+                        table_chunks.extend(chunk_table(rows, doc, sheet=label))
+                    else:
+                        # Too few rows — treat as plain text
+                        plain_lines.extend(table_block_lines)
+                    table_block_lines = None
+                plain_lines.append(line)
+
+        # Handle trailing table block
+        if table_block_lines is not None:
+            rows = _parse_markdown_table_block(table_block_lines)
+            if rows is not None:
+                table_count += 1
+                if last_heading:
+                    label = last_heading
+                else:
+                    label = f'table {table_count}'
+                if page_num is not None:
+                    label = f'p.{page_num} · {label}'
+                table_chunks.extend(chunk_table(rows, doc, sheet=label))
+            else:
+                plain_lines.extend(table_block_lines)
+
+        # Process plain text through chunk_text
+        text = '\n'.join(plain_lines)
+        text_chunks = chunk_text(text, doc, page=page_num, max_chars=max_chars)
+
+        results.extend(text_chunks)
+        results.extend(table_chunks)
+
+    return results

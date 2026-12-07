@@ -20,6 +20,9 @@ kit = "kit.cli:main"
 rerank = [
     "sentence-transformers>=6.3.0",
 ]
+docling = [
+    "docling>=2",
+]
 
 [dependency-groups]
 dev = [
