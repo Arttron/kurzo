@@ -31,6 +31,10 @@ def kb_dir() -> Path:
     return data_dir() / 'kb'
 
 
+def chats_path() -> Path:
+    return data_dir() / 'chats.sqlite'
+
+
 def make_index(build: BuildConfig | None = None) -> SearchIndex:
     build = build or BuildConfig()
     scorer = None

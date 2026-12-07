@@ -10,8 +10,10 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 
 from kit import convert, service
-from kit.ask_api import create_router, kb_dir, make_index, warmup
+from kit.ask_api import create_router, kb_dir, make_index, warmup, chats_path
 from kit.build_config import BuildConfig, load_build_config
+from kit.chats import ChatStore
+from kit.chats_api import create_chats_router
 from kit.kb_api import create_kb_router
 from kit.kb_store import KbStore
 from kit.kb_watch import KbWatcher
@@ -20,7 +22,7 @@ HOST = '127.0.0.1'
 PORT = 8710
 
 
-def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: bool = False, watch_on_start: bool = False, build: BuildConfig | None = None) -> FastAPI:
+def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: bool = False, watch_on_start: bool = False, build: BuildConfig | None = None, chats=None) -> FastAPI:
     """Build the app. `index` is a SearchIndex (created lazily when None).
 
     auto_index: also add files from /api/reconcile and /api/demo to the search index.
@@ -48,10 +50,14 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
         if app.state.watcher is not None:
             app.state.watcher.stop()
 
+        if app.state.chats is not None:
+            app.state.chats.close()
+
     app = FastAPI(title='Local AI Kit', lifespan=lifespan)
     app.state.runs = {}
     app.state.index = index
     app.state.kb = kb
+    app.state.chats = chats
     app.state.build = build
     app.state.watcher = None
 
@@ -64,6 +70,13 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
         if app.state.kb is None:
             app.state.kb = KbStore(kb_dir())
         return app.state.kb
+
+    def get_chats():
+        if app.state.chats is None:
+            path = chats_path()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            app.state.chats = ChatStore(str(path))
+        return app.state.chats
 
     def get_watcher():
         if app.state.watcher is None:
@@ -83,6 +96,9 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
         app.include_router(create_router(get_index, lambda: app.state.runs))
         watch_available = build.enabled('kb.watch')
         app.include_router(create_kb_router(get_index, get_kb, build, get_watcher if watch_available else None))
+
+    if build.enabled('chat'):
+        app.include_router(create_chats_router(get_chats, get_index if search else None, lambda: app.state.runs, build))
 
     @app.get('/api/health')
     async def health():
