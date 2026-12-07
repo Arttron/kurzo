@@ -1,5 +1,8 @@
+import os
 import tempfile
+import threading
 import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -7,14 +10,44 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 
 from kit import service
+from kit.ask_api import create_router, make_index, warmup
 
 HOST = '127.0.0.1'
 PORT = 8710
 
 
-def create_app() -> FastAPI:
-    app = FastAPI(title='Local AI Kit')
+def create_app(index=None, auto_index: bool = False, warmup_on_start: bool = False) -> FastAPI:
+    """Build the app. `index` is a SearchIndex (created lazily when None).
+
+    auto_index: also add files from /api/reconcile and /api/demo to the search index.
+    warmup_on_start: load the embedding, reranker and chat models in the background.
+    """
+
+    @asynccontextmanager
+    async def lifespan(app):
+        if warmup_on_start:
+            threading.Thread(target=lambda: warmup(get_index()), daemon=True).start()
+        yield
+
+    app = FastAPI(title='Local AI Kit', lifespan=lifespan)
     app.state.runs = {}
+    app.state.index = index
+
+    def get_index():
+        if app.state.index is None:
+            app.state.index = make_index()
+        return app.state.index
+
+    def index_paths(paths):
+        if not auto_index:
+            return
+        for path in paths:
+            try:
+                get_index().index_file(path)
+            except ValueError:
+                pass  # unsupported file types are simply not searchable
+
+    app.include_router(create_router(get_index, lambda: app.state.runs))
 
     @app.get('/api/health')
     async def health():
@@ -35,6 +68,7 @@ def create_app() -> FastAPI:
                 dest.write_bytes(data)
                 written_paths.append(dest)
             result = service.run_reconciliation(written_paths)
+            index_paths(written_paths)
         run_id = uuid.uuid4().hex
         run = {'id': run_id, **result}
         app.state.runs[run_id] = run
@@ -50,6 +84,7 @@ def create_app() -> FastAPI:
             if p.suffix.lower() in ('.xlsx', '.csv', '.pdf')
         )
         result = service.run_reconciliation(paths)
+        index_paths(paths)
         run_id = uuid.uuid4().hex
         run = {'id': run_id, **result}
         app.state.runs[run_id] = run
@@ -82,4 +117,4 @@ def create_app() -> FastAPI:
 
     return app
 
-app = create_app()
+app = create_app(auto_index=True, warmup_on_start=os.environ.get('KIT_WARMUP', '1') != '0')
