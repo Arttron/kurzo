@@ -9,15 +9,17 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 
-from kit import service
-from kit.ask_api import create_router, make_index, warmup
+from kit import convert, service
+from kit.ask_api import create_router, kb_dir, make_index, warmup
 from kit.build_config import BuildConfig, load_build_config
+from kit.kb_api import create_kb_router
+from kit.kb_store import KbStore
 
 HOST = '127.0.0.1'
 PORT = 8710
 
 
-def create_app(index=None, auto_index: bool = False, warmup_on_start: bool = False, build: BuildConfig | None = None) -> FastAPI:
+def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: bool = False, build: BuildConfig | None = None) -> FastAPI:
     """Build the app. `index` is a SearchIndex (created lazily when None).
 
     auto_index: also add files from /api/reconcile and /api/demo to the search index.
@@ -30,18 +32,28 @@ def create_app(index=None, auto_index: bool = False, warmup_on_start: bool = Fal
     @asynccontextmanager
     async def lifespan(app):
         if warmup_on_start and search:
-            threading.Thread(target=lambda: warmup(get_index()), daemon=True).start()
+            def _warm():
+                convert.preload(build)  # before the reranker: both import transformers
+                warmup(get_index())
+
+            threading.Thread(target=_warm, daemon=True).start()
         yield
 
     app = FastAPI(title='Local AI Kit', lifespan=lifespan)
     app.state.runs = {}
     app.state.index = index
+    app.state.kb = kb
     app.state.build = build
 
     def get_index():
         if app.state.index is None:
             app.state.index = make_index(build)
         return app.state.index
+
+    def get_kb():
+        if app.state.kb is None:
+            app.state.kb = KbStore(kb_dir())
+        return app.state.kb
 
     def index_paths(paths):
         if not auto_index or not search:
@@ -54,6 +66,7 @@ def create_app(index=None, auto_index: bool = False, warmup_on_start: bool = Fal
 
     if search:
         app.include_router(create_router(get_index, lambda: app.state.runs))
+        app.include_router(create_kb_router(get_index, get_kb, build))
 
     @app.get('/api/health')
     async def health():

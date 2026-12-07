@@ -6,6 +6,7 @@ from pathlib import Path
 from kit.chat import Excerpt
 from kit.embed import EmbeddingError, embed
 from kit.fusion import hybrid_search
+from kit.chunking import chunk_markdown
 from kit.importer import extract_chunks
 from kit.rerank import rerank
 from kit.store import Store, StoredChunk
@@ -46,6 +47,27 @@ class SearchIndex:
                 return 0
             self.store.add_chunks(chunks, embeddings)
             return len(chunks)
+
+    def index_markdown(self, name: str, md: str, max_chars: int = 1200) -> int:
+        """Index pre-built Markdown text.  Returns the number of chunks stored."""
+        chunks = chunk_markdown(md, doc=name, max_chars=max_chars)
+        embeddings = None
+        if chunks:
+            try:
+                embeddings = self.embedder([c.text for c in chunks])
+            except EmbeddingError:
+                embeddings = None  # BM25-only fallback
+        with self._lock:
+            self.store.delete_doc(name)
+            if not chunks:
+                return 0
+            self.store.add_chunks(chunks, embeddings)
+            return len(chunks)
+
+    def remove_doc(self, name: str) -> int:
+        """Remove all chunks for *name*.  Returns the number of rows deleted."""
+        with self._lock:
+            return self.store.delete_doc(name)
 
     def retrieve(self, question: str) -> list[StoredChunk]:
         """Retrieve the most relevant stored chunks for *question*."""

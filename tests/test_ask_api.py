@@ -9,6 +9,9 @@ from fastapi.testclient import TestClient
 
 import kit.chat
 from kit.ask_api import create_router
+from kit.build_config import BuildConfig
+from kit.kb_api import create_kb_router
+from kit.kb_store import KbStore
 from kit.chat import ChatError
 from kit.search import SearchIndex
 from kit.store import Store
@@ -27,8 +30,9 @@ def _monkeypatch_stream_answer(monkeypatch):
 
 
 @pytest.fixture()
-def app():
+def app(tmp_path):
     a = FastAPI()
+    kb = KbStore(tmp_path / 'kb')
     a.state.index = SearchIndex(
         Store(),
         embedder=lambda texts: [[1.0, 0.0] for _ in texts],
@@ -37,6 +41,8 @@ def app():
     a.include_router(
         create_router(lambda: a.state.index, lambda: a.state.runs),
     )
+    build = BuildConfig({'modules': {'kb': {'docling': {'enabled': False}}}})
+    a.include_router(create_kb_router(lambda: a.state.index, lambda: kb, build))
     return a
 
 
@@ -96,12 +102,12 @@ class TestIndex:
             assert d['error'] is None
 
     def test_unsupported_type(self, client, tmp_path):
-        txt = tmp_path / 'notes.txt'
-        txt.write_text('hello')
+        txt = tmp_path / 'tool.exe'
+        txt.write_bytes(b'MZ')
         resp = _upload(client, txt)
         assert resp.status_code == 200
         doc = resp.json()['documents'][0]
-        assert doc['name'] == 'notes.txt'
+        assert doc['name'] == 'tool.exe'
         assert doc['chunks'] == 0
         assert doc['error'] is not None
 

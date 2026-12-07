@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 import kit.chat
 import kit.search
+import kit.convert
 import kit.server
 from kit.store import Store
 
@@ -89,6 +90,7 @@ class TestWarmup:
             calls.append(idx)
 
         monkeypatch.setattr(kit.server, 'warmup', _recorded_warmup)
+        monkeypatch.setattr(kit.convert, 'preload', lambda build=None: None)
 
         app = kit.server.create_app(index=index, warmup_on_start=True)
 

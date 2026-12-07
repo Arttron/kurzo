@@ -1,12 +1,11 @@
-"""Ask API router – indexing, SSE chat, and warm-up."""
+"""Ask API router – SSE chat and warm-up."""
 
 import importlib.util
 import json
 import os
-import tempfile
 from pathlib import Path
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
 from kit import chat
@@ -26,6 +25,10 @@ def data_dir() -> Path:
         path = DEFAULT_DATA_DIR
     path.mkdir(parents=True, exist_ok=True)
     return path
+
+
+def kb_dir() -> Path:
+    return data_dir() / 'kb'
 
 
 def make_index(build: BuildConfig | None = None) -> SearchIndex:
@@ -64,28 +67,6 @@ def create_router(get_index, get_runs) -> APIRouter:
         lang: str | None = None
 
     router = APIRouter()
-
-    @router.post('/api/index')
-    def index_files(files: list[UploadFile] = File(...)):
-        documents = []
-        with tempfile.TemporaryDirectory() as tmpdir:
-            written_paths: list[Path] = []
-            names: list[str] = []
-            for upload in files:
-                data = upload.file.read()
-                name = Path(upload.filename or 'file').name
-                dest = Path(tmpdir) / name
-                dest.write_bytes(data)
-                written_paths.append(dest)
-                names.append(name)
-            idx = get_index()
-            for path, name in zip(written_paths, names):
-                try:
-                    count = idx.index_file(path)
-                    documents.append({'name': name, 'chunks': count, 'error': None})
-                except ValueError as exc:
-                    documents.append({'name': name, 'chunks': 0, 'error': str(exc)})
-        return {'documents': documents}
 
     @router.post('/api/ask')
     def ask(body: AskRequest):

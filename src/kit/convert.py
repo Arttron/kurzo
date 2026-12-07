@@ -3,6 +3,7 @@
 import importlib.util
 import logging
 import os
+import threading
 from pathlib import Path
 
 log = logging.getLogger(__name__)
@@ -15,6 +16,22 @@ IMAGE_SUFFIXES = ('.png', '.jpg', '.jpeg', '.tif', '.tiff')
 
 # Cache: (ocr, tuple(langs), force_full_page, tables) -> DocumentConverter
 _converter_cache: dict = {}
+# docling and the reranker both import transformers; importing it from two
+# threads at once fails ("cannot import name ..."), so imports are serialized.
+_import_lock = threading.Lock()
+
+
+def preload(build=None) -> None:
+    """Import docling ahead of time (called from the warm-up thread)."""
+    from kit.build_config import BuildConfig
+
+    build = build or BuildConfig()
+    if not (build.enabled('kb.docling') and docling_available()):
+        return
+    with _import_lock:
+        import docling.document_converter  # noqa: F401
+        import docling.models.inference_engines.object_detection.transformers_engine  # noqa: F401
+        from transformers import AutoImageProcessor, AutoModelForObjectDetection  # noqa: F401
 
 
 def tessdata_dir() -> Path:
@@ -191,6 +208,11 @@ def _md_table(rows) -> str:
 # ---------------------------------------------------------------------------
 
 def _docling_markdown(p: Path, build) -> str:
+    with _import_lock:
+        return _docling_convert(p, build)
+
+
+def _docling_convert(p: Path, build) -> str:
     from docling.document_converter import DocumentConverter, PdfFormatOption, ImageFormatOption
     from docling.datamodel.base_models import InputFormat
     from docling.datamodel.pipeline_options import PdfPipelineOptions, TesseractCliOcrOptions
