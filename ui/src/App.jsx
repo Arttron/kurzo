@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Dropzone from './components/Dropzone.jsx';
 import DocumentList from './components/DocumentList.jsx';
 import ResultCard from './components/ResultCard.jsx';
+import AskPanel from './components/AskPanel.jsx';
 import { runDemo, uploadFiles, csvUrl } from './api.js';
 import { UI } from './strings.js';
 
@@ -43,6 +44,7 @@ export default function App() {
 					{run.results.length === 0 ? <p className="empty">{UI.noResults}</p> : run.results.map((r) => <ResultCard key={r.order_no} result={r} />)}
 				</section>
 			</>) : <p className="empty">{UI.noResults}</p>}
+			<AskPanel runId={run ? run.id : null} />
 		</main>
 	);
 }

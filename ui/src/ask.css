@@ -1,0 +1,90 @@
+.ask {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+  margin: 20px 0;
+}
+
+.ask h2 {
+  font-size: 18px;
+  margin: 0 0 4px;
+}
+
+.ask-context {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+
+.ask-form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ask-input {
+  flex: 1 1 260px;
+  min-width: 0;
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.ask-input:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.ask-answer {
+  margin: 16px 0 0;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.ask-status {
+  color: var(--muted);
+  margin: 12px 0 0;
+}
+
+.ask-error {
+  background: var(--bad-bg);
+  color: var(--bad);
+  padding: 10px 12px;
+  border-radius: 10px;
+  margin: 12px 0 0;
+}
+
+.ask-sources {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.ask-source {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+.ask-source-head {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ask-source-text {
+  color: var(--muted);
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
