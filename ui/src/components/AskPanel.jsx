@@ -1,9 +1,45 @@
 import { useState, useRef, useEffect } from 'react';
 import '../ask.css';
-import { askStream } from '../askStream.js';
+import { askStream, chatStream } from '../askStream.js';
 import { useI18n } from '../i18n.jsx';
 
-export default function AskPanel({ runId }) {
+/**
+ * turnsFromMessages — pair each user message with the following assistant
+ * message into the turn shape used by AskPanel.
+ */
+const NO_TURNS = [];
+
+export function turnsFromMessages(messages) {
+  const turns = [];
+  for (let i = 0; i < messages.length; i++) {
+    const user = messages[i];
+    if (user.role !== 'user') continue;
+    const assistant = i + 1 < messages.length && messages[i + 1].role === 'assistant'
+      ? messages[i + 1]
+      : null;
+    turns.push({
+      id: user.id,
+      question: user.content,
+      steps: [],
+      answer: assistant?.content ?? '',
+      sources: assistant?.sources ?? [],
+      error: null,
+      done: true,
+    });
+    if (assistant) i++; // skip the assistant message
+  }
+  return turns;
+}
+
+export default function AskPanel({
+  runId,
+  chatId,
+  initialTurns = NO_TURNS,
+  onTurnDone,
+  onNewChat,
+  headExtra,
+  subtitle,
+}) {
   const { t: tr, lang } = useI18n();
   const ASK = tr.ask;
   const [turns, setTurns] = useState([]);
@@ -18,6 +54,15 @@ export default function AskPanel({ runId }) {
     const id = setInterval(() => setNow(Date.now()), 200);
     return () => clearInterval(id);
   }, [running]);
+
+  // When chatId changes, abort any running stream and set turns from initialTurns
+  useEffect(() => {
+    if (controllerRef.current) {
+      controllerRef.current.abort();
+    }
+    setTurns(initialTurns);
+    setRunning(false);
+  }, [chatId, initialTurns]);
 
   const update = (id, fn) =>
     setTurns((ts) => ts.map((t) => (t.id === id ? fn(t) : t)));
@@ -56,10 +101,7 @@ export default function AskPanel({ runId }) {
     setRunning(true);
 
     try {
-      await askStream({
-        question: q,
-        runId: runId ?? null,
-        lang,
+      const handlers = {
         signal: controller.signal,
         onProgress: (p) => {
           update(id, (t) => {
@@ -67,36 +109,17 @@ export default function AskPanel({ runId }) {
             if (p.stage === 'search') {
               return {
                 ...t,
-                steps: [
-                  ...t.steps,
-                  {
-                    key: 'search',
-                    label: ASK.stepSearch,
-                    startedAt: Date.now(),
-                    endedAt: null,
-                  },
-                ],
+                steps: [...t.steps, { key: 'search', label: ASK.stepSearch, startedAt: Date.now(), endedAt: null }],
               };
             }
             if (p.stage === 'generate') {
-              return {
-                ...t,
-                steps: [
-                  ...t.steps,
-                  {
-                    key: 'found',
-                    label: ASK.stepFound(p.count ?? 0),
-                    startedAt: Date.now(),
-                    endedAt: Date.now(),
-                  },
-                  {
-                    key: 'generate',
-                    label: ASK.stepGenerate,
-                    startedAt: Date.now(),
-                    endedAt: null,
-                  },
-                ],
-              };
+              const added = [];
+              // a chat without the knowledge base has no search step and must not show "found 0"
+              if (t.steps.some((s) => s.key === 'search')) {
+                added.push({ key: 'found', label: ASK.stepFound(p.count ?? 0), startedAt: Date.now(), endedAt: Date.now() });
+              }
+              added.push({ key: 'generate', label: ASK.stepGenerate, startedAt: Date.now(), endedAt: null });
+              return { ...t, steps: [...t.steps, ...added] };
             }
             return t;
           });
@@ -104,7 +127,12 @@ export default function AskPanel({ runId }) {
         onSources: (s) => update(id, (t) => ({ ...t, sources: s })),
         onToken: (tok) => update(id, (t) => ({ ...t, answer: t.answer + tok })),
         onError: (m) => update(id, (t) => ({ ...t, error: String(m) })),
-      });
+      };
+      if (chatId) {
+        await chatStream({ chatId, content: q, lang, ...handlers, onDone: (d) => onTurnDone?.(d) });
+      } else {
+        await askStream({ question: q, runId: runId ?? null, lang, ...handlers });
+      }
     } catch (err) {
       if (err.name !== 'AbortError') {
         update(id, (t) => ({ ...t, error: err.message }));
@@ -129,19 +157,22 @@ export default function AskPanel({ runId }) {
     }
   }, [turns]);
 
+  const showPlus = onNewChat !== undefined || turns.length > 0;
+
   return (
     <section className="chat" aria-label={ASK.title}>
       <div className="chat-head">
         <span className="chat-avatar" aria-hidden="true">✦</span>
         <strong>{ASK.title}</strong>
-        <span className="chat-sub">{ASK.sub}</span>
+        <span className="chat-sub">{subtitle ?? ASK.sub}</span>
         <span className="chat-spacer" />
-        {turns.length > 0
+        {headExtra}
+        {showPlus
           ? (
             <button
               type="button"
               className="chat-head-btn"
-              onClick={newChat}
+              onClick={onNewChat ?? newChat}
               title={ASK.newChat}
               aria-label={ASK.newChat}
             >

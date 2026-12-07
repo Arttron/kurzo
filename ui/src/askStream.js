@@ -40,23 +40,21 @@ export function parseSseBlocks(buffer) {
 }
 
 /**
- * askStream — POST to /api/ask and dispatch SSE events.
+ * streamSse — POST to any SSE endpoint and dispatch events via handlers.
  *
+ * @param {string} url
+ * @param {object} body
  * @param {{
- *   question: string,
- *   runId?: string|null,
- *   lang?: string,
  *   onProgress?: (data: any) => void,
  *   onSources?: (data: any) => void,
  *   onToken?: (data: any) => void,
  *   onError?: (data: any) => void,
+ *   onDone?: (data: any) => void,
  *   signal?: AbortSignal
- * }} opts
+ * }} handlers
  */
-export async function askStream({ question, runId = null, lang, onProgress, onSources, onToken, onError, signal }) {
-  const body = { question, run_id: runId };
-  if (lang) body.lang = lang;
-  const resp = await fetch('/api/ask', {
+export async function streamSse(url, body, { onProgress, onSources, onToken, onError, onDone, signal }) {
+  const resp = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -65,8 +63,8 @@ export async function askStream({ question, runId = null, lang, onProgress, onSo
 
   if (!resp.ok) {
     try {
-      const body = await resp.json();
-      throw new Error(body.detail || resp.statusText);
+      const j = await resp.json();
+      throw new Error(j.detail || resp.statusText);
     } catch (e) {
       if (e instanceof Error && e.message) {
         throw e;
@@ -98,6 +96,7 @@ export async function askStream({ question, runId = null, lang, onProgress, onSo
       } else if (event === 'error') {
         onError?.(data);
       } else if (event === 'done') {
+        onDone?.(data);
         return;
       }
     }
@@ -114,6 +113,50 @@ export async function askStream({ question, runId = null, lang, onProgress, onSo
       onToken?.(data);
     } else if (event === 'error') {
       onError?.(data);
+    } else if (event === 'done') {
+      onDone?.(data);
     }
   }
+}
+
+/**
+ * askStream — POST to /api/ask and dispatch SSE events.
+ *
+ * @param {{
+ *   question: string,
+ *   runId?: string|null,
+ *   lang?: string,
+ *   onProgress?: (data: any) => void,
+ *   onSources?: (data: any) => void,
+ *   onToken?: (data: any) => void,
+ *   onError?: (data: any) => void,
+ *   signal?: AbortSignal
+ * }} opts
+ */
+export async function askStream({ question, runId = null, lang, onProgress, onSources, onToken, onError, signal }) {
+  const body = { question, run_id: runId };
+  if (lang) body.lang = lang;
+  await streamSse('/api/ask', body, { onProgress, onSources, onToken, onError, signal });
+}
+
+/**
+ * chatStream — POST to /api/chats/{chatId}/messages and dispatch SSE events.
+ *
+ * @param {{
+ *   chatId: string,
+ *   content: string,
+ *   lang?: string,
+ *   onProgress?: (data: any) => void,
+ *   onSources?: (data: any) => void,
+ *   onToken?: (data: any) => void,
+ *   onError?: (data: any) => void,
+ *   onDone?: (data: any) => void,
+ *   signal?: AbortSignal
+ * }} opts
+ */
+export function chatStream({ chatId, content, lang, onProgress, onSources, onToken, onError, onDone, signal }) {
+  const body = lang ? { content, lang } : { content };
+  return streamSse(`/api/chats/${encodeURIComponent(chatId)}/messages`, body, {
+    onProgress, onSources, onToken, onError, onDone, signal,
+  });
 }

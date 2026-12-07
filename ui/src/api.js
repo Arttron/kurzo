@@ -62,3 +62,32 @@ export async function getKbWatch() {
 export async function scanKbWatch() {
 	return parse(await fetch('/api/kb/watch/scan', { method: 'POST' }));
 }
+
+export async function listChats(runId) {
+	const url = runId ? `/api/chats?run_id=${encodeURIComponent(runId)}` : '/api/chats';
+	return parse(await fetch(url));
+}
+
+export async function createChat(body = {}) {
+	return parse(await fetch('/api/chats', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(body),
+	}));
+}
+
+export async function getChat(id) {
+	return parse(await fetch(`/api/chats/${encodeURIComponent(id)}`));
+}
+
+export async function patchChat(id, body = {}) {
+	return parse(await fetch(`/api/chats/${encodeURIComponent(id)}`, {
+		method: 'PATCH',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(body),
+	}));
+}
+
+export async function deleteChat(id) {
+	return parse(await fetch(`/api/chats/${encodeURIComponent(id)}`, { method: 'DELETE' }));
+}
