@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Build kit from a profile")
@@ -19,8 +21,6 @@ def main(argv=None) -> int:
         help="Skip the npm UI build step",
     )
     args = parser.parse_args(argv)
-
-    ROOT = Path.cwd()
 
     # Resolve profile path
     if args.profile.endswith(".json"):
@@ -55,18 +55,9 @@ def main(argv=None) -> int:
         subprocess.run(["npm", "run", "build"], cwd=ROOT / "ui", check=True)
 
     # Print summary
-    modules = ", ".join(
-        name for name, enabled in cfg.modules.items() if enabled
-    )
-    languages = ", ".join(cfg.languages)
-    dep_hint = (
-        "uv sync --extra rerank"
-        if cfg.modules.get("rerank")
-        else "uv sync"
-    )
-    print(f"Enabled modules: {modules}")
-    print(f"Languages: {languages}")
-    print(f"Dependencies: {dep_hint}")
+    print('Modules: ' + ', '.join(cfg.enabled_modules()))
+    print('Languages: ' + ', '.join(cfg.languages))
+    print('Dependencies: uv sync' + ''.join(f' --extra {e}' for e in cfg.extras()))
     return 0
 
 

@@ -7,6 +7,8 @@ import { runDemo, uploadFiles, indexFiles, csvUrl } from './api.js';
 import { useI18n, LangSwitch } from './i18n.jsx';
 
 const MODULES = __KIT_BUILD__.modules;
+const HAS_RECONCILE = MODULES.reconcile.enabled;
+const HAS_KB = MODULES.kb.enabled;
 
 export default function App() {
 	const { t } = useI18n();
@@ -46,9 +48,9 @@ export default function App() {
 	};
 
 	const subtitle =
-		MODULES.reconcile && MODULES.search
+		HAS_RECONCILE && HAS_KB
 			? t.ui.subtitle
-			: MODULES.reconcile
+			: HAS_RECONCILE
 				? t.ui.subtitleReconcile
 				: t.ui.subtitleSearch;
 
@@ -61,7 +63,7 @@ export default function App() {
 				</div>
 				<p className="subtitle">{subtitle}</p>
 			</header>
-			{MODULES.reconcile ? (
+			{HAS_RECONCILE ? (
 				<>
 					<Dropzone onFiles={onFiles} onDemo={onDemo} busy={busy} hint={t.ui.dropHint} statusText={t.ui.running} />
 					{error ? <p className="error" role="alert">{t.ui.error}: {error}</p> : null}
@@ -83,7 +85,7 @@ export default function App() {
 					{docs ? <DocumentList documents={docs.documents} /> : <p className="empty">{t.ui.noResultsSearch}</p>}
 				</>
 			)}
-			{MODULES.search && <AskPanel runId={run ? run.id : null} />}
+			{HAS_KB && <AskPanel runId={run ? run.id : null} />}
 		</main>
 	);
 }

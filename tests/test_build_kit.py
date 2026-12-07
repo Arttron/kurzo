@@ -25,45 +25,41 @@ class TestBuildKit:
         profiles.mkdir()
         (profiles / "reconcile.json").write_text(
             json.dumps({
-                "modules": {"reconcile": True, "search": False, "rerank": False},
+                "modules": {"kb": {"enabled": False}},
                 "languages": ["lt", "en", "ru"],
                 "default_language": "lt",
             })
         )
-        monkeypatch.chdir(tmp_path)
-
         script_mod = _load_script()
+        monkeypatch.setattr(script_mod, 'ROOT', tmp_path)
         ret = script_mod.main(["reconcile", "--skip-ui"])
         assert ret == 0
 
         data = json.loads((tmp_path / "src" / "kit" / "build.json").read_text())
-        assert data["modules"]["reconcile"] is True
-        assert data["modules"]["search"] is False
+        assert data["modules"]["kb"]["enabled"] is False
 
     def test_missing_profile_returns_2(self, tmp_path, monkeypatch):
         """A non-existent profile name exits with code 2."""
         (tmp_path / "src" / "kit").mkdir(parents=True)
         (tmp_path / "profiles").mkdir()
-        monkeypatch.chdir(tmp_path)
-
         script_mod = _load_script()
+        monkeypatch.setattr(script_mod, 'ROOT', tmp_path)
         ret = script_mod.main(["missing", "--skip-ui"])
         assert ret == 2
 
     def test_invalid_profile_returns_2(self, tmp_path, monkeypatch):
-        """A profile with search=false and rerank=true is invalid (code 2)."""
+        """A profile with kb.top_k=0 is invalid (code 2)."""
         (tmp_path / "src" / "kit").mkdir(parents=True)
         profiles = tmp_path / "profiles"
         profiles.mkdir()
         (profiles / "bad.json").write_text(
             json.dumps({
-                "modules": {"search": False, "rerank": True},
+                "modules": {"kb": {"top_k": 0}},
                 "languages": ["lt"],
                 "default_language": "lt",
             })
         )
-        monkeypatch.chdir(tmp_path)
-
         script_mod = _load_script()
+        monkeypatch.setattr(script_mod, 'ROOT', tmp_path)
         ret = script_mod.main(["bad", "--skip-ui"])
         assert ret == 2

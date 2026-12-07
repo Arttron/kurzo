@@ -10,6 +10,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 
 from kit import chat
+from kit.build_config import BuildConfig
 from kit.chat import ChatError, Excerpt
 from kit.search import SearchIndex
 from kit.store import Store
@@ -27,13 +28,19 @@ def data_dir() -> Path:
     return path
 
 
-def make_index(rerank: bool = True) -> SearchIndex:
+def make_index(build: BuildConfig | None = None) -> SearchIndex:
+    build = build or BuildConfig()
     scorer = None
-    if rerank and importlib.util.find_spec('sentence_transformers') is not None:
+    if build.enabled('kb.rerank') and importlib.util.find_spec('sentence_transformers') is not None:
         from kit.rerank import CrossEncoderScorer
 
-        scorer = CrossEncoderScorer()
-    return SearchIndex(Store(data_dir() / 'index.sqlite'), scorer=scorer)
+        scorer = CrossEncoderScorer(model_name=build.get('kb.rerank.model'))
+    return SearchIndex(
+        Store(data_dir() / 'index.sqlite'),
+        scorer=scorer,
+        top_k=build.get('kb.top_k'),
+        rel_threshold=build.get('kb.rerank.rel_threshold'),
+    )
 
 
 def sse(event: str, data) -> str:

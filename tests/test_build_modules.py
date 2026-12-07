@@ -29,7 +29,9 @@ def test_default_config_modules_all_true(idx):
     resp = client.get('/api/config')
     assert resp.status_code == 200
     body = resp.json()
-    assert body['modules'] == {'reconcile': True, 'search': True, 'rerank': True}
+    assert body['modules']['kb']['enabled'] is True
+    assert body['modules']['reconcile']['enabled'] is True
+    assert 'kb.rerank' in body['enabled']
     assert body['languages'] == ['lt', 'en', 'ru']
 
 
@@ -37,8 +39,8 @@ def test_default_config_modules_all_true(idx):
 
 
 def test_search_disabled_ask_returns_404(idx):
-    """When search is off, /api/ask route is not registered."""
-    build = BuildConfig(modules={'reconcile': True, 'search': False, 'rerank': False})
+    """When kb is off, /api/ask route is not registered."""
+    build = BuildConfig({'modules': {'kb': {'enabled': False}}})
     app = create_app(index=idx, build=build)
     client = TestClient(app)
     resp = client.post('/api/ask', json={'question': 'x'})
@@ -46,8 +48,8 @@ def test_search_disabled_ask_returns_404(idx):
 
 
 def test_search_disabled_demo_still_works(idx):
-    """When search is off, /api/demo still returns 200 with results."""
-    build = BuildConfig(modules={'reconcile': True, 'search': False, 'rerank': False})
+    """When kb is off, /api/demo still returns 200 with results."""
+    build = BuildConfig({'modules': {'kb': {'enabled': False}}})
     app = create_app(index=idx, build=build)
     client = TestClient(app)
     resp = client.post('/api/demo')
@@ -61,7 +63,7 @@ def test_search_disabled_demo_still_works(idx):
 
 def test_reconcile_disabled_demo_returns_404(idx):
     """When reconcile is off, /api/demo route is not registered."""
-    build = BuildConfig(modules={'reconcile': False, 'search': True, 'rerank': False})
+    build = BuildConfig({'modules': {'reconcile': {'enabled': False}}})
     app = create_app(index=idx, build=build)
     client = TestClient(app)
     resp = client.post('/api/demo')
@@ -70,13 +72,13 @@ def test_reconcile_disabled_demo_returns_404(idx):
 
 def test_reconcile_disabled_config_shows_false(idx):
     """GET /api/config reflects reconcile=False when build disables it."""
-    build = BuildConfig(modules={'reconcile': False, 'search': True, 'rerank': False})
+    build = BuildConfig({'modules': {'reconcile': {'enabled': False}}})
     app = create_app(index=idx, build=build)
     client = TestClient(app)
     resp = client.get('/api/config')
     assert resp.status_code == 200
     body = resp.json()
-    assert body['modules']['reconcile'] is False
+    assert body['modules']['reconcile']['enabled'] is False
 
 
 # ── build_messages language hints ───────────────────────────────────────

@@ -1,0 +1,12 @@
+{
+  "languages": ["lt", "en", "ru"],
+  "default_language": "lt",
+  "modules": {
+    "reconcile": {
+      "enabled": false
+    },
+    "channels": {
+      "enabled": false
+    }
+  }
+}

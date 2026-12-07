@@ -1,0 +1,9 @@
+{
+  "languages": ["lt", "en", "ru"],
+  "default_language": "lt",
+  "modules": {
+    "channels": {
+      "enabled": false
+    }
+  }
+}

@@ -1,13 +1,70 @@
 {
-  "modules": {
-    "reconcile": true,
-    "search": true,
-    "rerank": true
-  },
   "languages": [
     "lt",
     "en",
     "ru"
   ],
-  "default_language": "lt"
+  "default_language": "lt",
+  "modules": {
+    "chat": {
+      "enabled": true,
+      "model": "qwen3:14b",
+      "history_turns": 6,
+      "kb_default": false
+    },
+    "kb": {
+      "enabled": true,
+      "dir": "kb",
+      "formats": [
+        "md",
+        "pdf",
+        "docx",
+        "xlsx",
+        "csv"
+      ],
+      "embed_model": "bge-m3",
+      "chunk_max_chars": 1200,
+      "top_k": 6,
+      "docling": {
+        "enabled": true,
+        "tables": true,
+        "ocr": {
+          "enabled": true,
+          "engine": "tesseract",
+          "langs": [
+            "lit",
+            "eng",
+            "rus"
+          ],
+          "tessdata": "fast",
+          "force_full_page": false,
+          "min_confidence": 0.5
+        }
+      },
+      "rerank": {
+        "enabled": true,
+        "model": "BAAI/bge-reranker-v2-m3",
+        "rel_threshold": 0.2
+      },
+      "watch": {
+        "enabled": true,
+        "paths": [],
+        "interval_s": 10
+      }
+    },
+    "reconcile": {
+      "enabled": true,
+      "vat_rate": 0.21,
+      "tolerance": 0.01
+    },
+    "channels": {
+      "enabled": true,
+      "telegram": {
+        "enabled": true,
+        "allowed_chat_ids": [],
+        "use_kb": true,
+        "quote_sources": false
+      }
+    }
+  }
 }

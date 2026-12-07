@@ -1,13 +1,15 @@
 {
+  "languages": ["lt", "en", "ru"],
+  "default_language": "lt",
   "modules": {
-    "reconcile": true,
-    "search": false,
-    "rerank": false
-  },
-  "languages": [
-    "lt",
-    "en",
-    "ru"
-  ],
-  "default_language": "lt"
+    "kb": {
+      "enabled": false
+    },
+    "chat": {
+      "enabled": false
+    },
+    "channels": {
+      "enabled": false
+    }
+  }
 }

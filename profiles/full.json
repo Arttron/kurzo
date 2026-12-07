@@ -1,13 +1,5 @@
 {
-  "modules": {
-    "reconcile": true,
-    "search": true,
-    "rerank": true
-  },
-  "languages": [
-    "lt",
-    "en",
-    "ru"
-  ],
-  "default_language": "lt"
+  "languages": ["lt", "en", "ru"],
+  "default_language": "lt",
+  "modules": {}
 }

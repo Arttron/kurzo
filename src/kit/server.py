@@ -25,7 +25,7 @@ def create_app(index=None, auto_index: bool = False, warmup_on_start: bool = Fal
     """
     build = build or load_build_config()
 
-    search = build.enabled('search')
+    search = build.enabled('kb')
 
     @asynccontextmanager
     async def lifespan(app):
@@ -40,7 +40,7 @@ def create_app(index=None, auto_index: bool = False, warmup_on_start: bool = Fal
 
     def get_index():
         if app.state.index is None:
-            app.state.index = make_index(rerank=build.enabled('rerank'))
+            app.state.index = make_index(build)
         return app.state.index
 
     def index_paths(paths):
@@ -62,7 +62,7 @@ def create_app(index=None, auto_index: bool = False, warmup_on_start: bool = Fal
     @app.get('/api/config')
     async def get_config():
         from kit.config import get_settings
-        return {"ollama_url": get_settings().ollama_url, **build.to_dict()}
+        return {"ollama_url": get_settings().ollama_url, **build.to_dict(), "enabled": build.enabled_modules()}
 
     if build.enabled('reconcile'):
         @app.post('/api/reconcile')
