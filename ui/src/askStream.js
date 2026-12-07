@@ -45,13 +45,14 @@ export function parseSseBlocks(buffer) {
  * @param {{
  *   question: string,
  *   runId?: string|null,
+ *   onProgress?: (data: any) => void,
  *   onSources?: (data: any) => void,
  *   onToken?: (data: any) => void,
  *   onError?: (data: any) => void,
  *   signal?: AbortSignal
  * }} opts
  */
-export async function askStream({ question, runId = null, onSources, onToken, onError, signal }) {
+export async function askStream({ question, runId = null, onProgress, onSources, onToken, onError, signal }) {
   const resp = await fetch('/api/ask', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -85,7 +86,9 @@ export async function askStream({ question, runId = null, onSources, onToken, on
     buffer = rest;
 
     for (const { event, data } of events) {
-      if (event === 'sources') {
+      if (event === 'progress') {
+        onProgress?.(data);
+      } else if (event === 'sources') {
         onSources?.(data);
       } else if (event === 'token') {
         onToken?.(data);
@@ -100,7 +103,9 @@ export async function askStream({ question, runId = null, onSources, onToken, on
   // Flush remaining buffer
   const { events } = parseSseBlocks(buffer + '\n\n');
   for (const { event, data } of events) {
-    if (event === 'sources') {
+    if (event === 'progress') {
+      onProgress?.(data);
+    } else if (event === 'sources') {
       onSources?.(data);
     } else if (event === 'token') {
       onToken?.(data);

@@ -87,11 +87,13 @@ def create_router(get_index, get_runs) -> APIRouter:
             raise HTTPException(status_code=404, detail='Run not found')
 
         def generator():
+            yield sse('progress', {'stage': 'search'})
             excerpts = get_index().excerpts(req.question, run)
             yield sse('sources', [
                 {'n': e.n, 'source': e.source, 'text': e.text}
                 for e in excerpts
             ])
+            yield sse('progress', {'stage': 'generate', 'count': len(excerpts)})
             try:
                 for piece in chat.stream_answer(req.question, excerpts):
                     yield sse('token', piece)
