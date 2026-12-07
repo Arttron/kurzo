@@ -34,7 +34,7 @@ def chunk_text(text: str, doc: str, page: int | None = None, max_chars: int = 12
         if HEADING_RE.match(line):
             if current_body or current_heading == "":
                 sections.append((current_heading, current_body))
-            current_heading = line.strip()
+            current_heading = line.strip().lstrip("#").strip()
             current_body = [line]
         else:
             current_body.append(line)
