@@ -333,3 +333,24 @@ class TestKbWatcherStartStop:
         watcher.stop()
         assert watcher.status()['running'] is False
         assert watcher.status()['files'] >= 1
+
+
+def test_watched_file_does_not_replace_uploaded_doc(tmp_path):
+    kb = KbStore(tmp_path / 'kb')
+    index = SearchIndex(Store(':memory:'), embedder=_bad_embed)
+    up = tmp_path / 'upload' / 'notes.md'
+    up.parent.mkdir()
+    up.write_text('# Įkeltas\n\nRankinis dokumentas', encoding='utf-8')
+    kb.add(up, _build())
+
+    watched = tmp_path / 'watched'
+    watched.mkdir()
+    (watched / 'notes.md').write_text('# Aplankas\n\nIš aplanko', encoding='utf-8')
+    w = KbWatcher(kb, lambda: index, _build(), paths=[str(watched)], interval_s=1)
+    result = w.scan()
+    assert result['added'] == ['watched__notes.md']
+    assert kb.read('notes.md').startswith('# Įkeltas')
+
+    (watched / 'notes.md').unlink()
+    assert w.scan()['removed'] == ['watched__notes.md']
+    assert [d['name'] for d in kb.list()] == ['notes.md']

@@ -126,7 +126,10 @@ class KbWatcher:
                     else:
                         name = fname
                         # Collision only if a DIFFERENT tracked path uses that name
-                        if name in claimed_names and name_to_path.get(name) != abs_path:
+                        # A document uploaded by hand with the same name must not be
+                        # overwritten (and later deleted) by the watcher.
+                        taken = name in claimed_names or self.kb.md_path(name).exists()
+                        if taken and name_to_path.get(name) != abs_path:
                             parent = Path(abs_path).parent.name
                             name = f'{parent}__{fname}'
                     claimed_names.add(name)

@@ -10,8 +10,18 @@ from kit.kb_store import KbStore
 from kit.search import SearchIndex
 
 
-def create_kb_router(get_index, get_kb, build: BuildConfig) -> APIRouter:
+def create_kb_router(get_index, get_kb, build: BuildConfig, get_watcher=None) -> APIRouter:
     router = APIRouter()
+
+    if get_watcher is not None:
+        @router.get('/api/kb/watch')
+        def get_watch_status():
+            watcher = get_watcher()
+            return {'enabled': build.enabled('kb.watch'), **watcher.status()}
+
+        @router.post('/api/kb/watch/scan')
+        def trigger_scan():
+            return get_watcher().scan()
 
     @router.get('/api/kb/docs')
     def list_docs():

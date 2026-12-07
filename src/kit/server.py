@@ -14,16 +14,18 @@ from kit.ask_api import create_router, kb_dir, make_index, warmup
 from kit.build_config import BuildConfig, load_build_config
 from kit.kb_api import create_kb_router
 from kit.kb_store import KbStore
+from kit.kb_watch import KbWatcher
 
 HOST = '127.0.0.1'
 PORT = 8710
 
 
-def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: bool = False, build: BuildConfig | None = None) -> FastAPI:
+def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: bool = False, watch_on_start: bool = False, build: BuildConfig | None = None) -> FastAPI:
     """Build the app. `index` is a SearchIndex (created lazily when None).
 
     auto_index: also add files from /api/reconcile and /api/demo to the search index.
     warmup_on_start: load the embedding, reranker and chat models in the background.
+    watch_on_start: start the folder watcher on app startup.
     """
     build = build or load_build_config()
 
@@ -37,13 +39,21 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
                 warmup(get_index())
 
             threading.Thread(target=_warm, daemon=True).start()
+
+        if watch_on_start and search and build.enabled('kb.watch'):
+            get_watcher().start()
+
         yield
+
+        if app.state.watcher is not None:
+            app.state.watcher.stop()
 
     app = FastAPI(title='Local AI Kit', lifespan=lifespan)
     app.state.runs = {}
     app.state.index = index
     app.state.kb = kb
     app.state.build = build
+    app.state.watcher = None
 
     def get_index():
         if app.state.index is None:
@@ -54,6 +64,11 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
         if app.state.kb is None:
             app.state.kb = KbStore(kb_dir())
         return app.state.kb
+
+    def get_watcher():
+        if app.state.watcher is None:
+            app.state.watcher = KbWatcher(get_kb(), get_index, build)
+        return app.state.watcher
 
     def index_paths(paths):
         if not auto_index or not search:
@@ -66,7 +81,8 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
 
     if search:
         app.include_router(create_router(get_index, lambda: app.state.runs))
-        app.include_router(create_kb_router(get_index, get_kb, build))
+        watch_available = build.enabled('kb.watch')
+        app.include_router(create_kb_router(get_index, get_kb, build, get_watcher if watch_available else None))
 
     @app.get('/api/health')
     async def health():
@@ -137,4 +153,4 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
 
     return app
 
-app = create_app(auto_index=True, warmup_on_start=os.environ.get('KIT_WARMUP', '1') != '0')
+app = create_app(auto_index=True, warmup_on_start=os.environ.get('KIT_WARMUP', '1') != '0', watch_on_start=True)
