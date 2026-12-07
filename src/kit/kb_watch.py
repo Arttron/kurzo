@@ -27,6 +27,7 @@ class KbWatcher:
         self._last_scan_ts = None
         self._last_result = None
         self._last_error = None
+        self._last_change = None  # time of the last scan that changed the KB
 
         # state: {abs_path_str: {'name': str, 'sig': [mtime_ns, size]},
         #         'md:filename.md': {'sig': [mtime_ns, size]}}
@@ -227,6 +228,8 @@ class KbWatcher:
 
             self._save_state()
             self._last_scan_ts = time.time()
+            if added or updated or removed or reindexed_md:
+                self._last_change = self._last_scan_ts
             self._last_result = {
                 'added': added,
                 'updated': updated,
@@ -277,6 +280,7 @@ class KbWatcher:
             'paths': list(self.paths),
             'interval_s': self.interval_s,
             'last_scan': self._last_scan_ts,
+            'last_change': self._last_change,
             'files': file_count,
             'last_error': self._last_error,
             'last_result': self._last_result,

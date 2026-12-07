@@ -52,3 +52,13 @@ export async function saveKbDoc(name, markdown) {
 export async function deleteKbDoc(name) {
 	return parse(await fetch(`/api/kb/docs/${encodeURIComponent(name)}`, { method: 'DELETE' }));
 }
+
+export async function getKbWatch() {
+	const resp = await fetch('/api/kb/watch');
+	if (resp.status === 404) return null;
+	return parse(resp);
+}
+
+export async function scanKbWatch() {
+	return parse(await fetch('/api/kb/watch/scan', { method: 'POST' }));
+}

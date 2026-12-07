@@ -3,6 +3,7 @@ import Dropzone from '../components/Dropzone.jsx';
 import DocumentList from '../components/DocumentList.jsx';
 import KbDocList from '../components/KbDocList.jsx';
 import KbEditor from '../components/KbEditor.jsx';
+import WatchStatus from '../components/WatchStatus.jsx';
 import { uploadKbDocs, listKbDocs, deleteKbDoc } from '../api.js';
 import { useI18n } from '../i18n.jsx';
 import '../kb.css';
@@ -59,6 +60,7 @@ export default function KbPage() {
   return (
     <>
       <Dropzone onFiles={onIndex} accept=".pdf,.docx,.xlsx,.csv,.md,.txt,.png,.jpg,.jpeg,.tif,.tiff" hint={t.ui.dropHintSearch} statusText={t.ui.indexing} busy={busy} />
+      <WatchStatus onChanged={load} />
       {error ? <p className="error" role="alert">{t.ui.error}: {error}</p> : null}
       {notice ? <p className="kb-status" role="status">{notice}</p> : null}
       {results && results.some((r) => r.error) ? <DocumentList documents={results.filter((r) => r.error)} /> : null}

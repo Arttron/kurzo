@@ -119,3 +119,53 @@
 }
 
 .kb-del { flex-shrink: 0; }
+
+/* Watch status card */
+.kb-watch {
+  background: var(--bg-elev-2);
+  box-shadow: var(--raised-sm);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-top: 20px;
+}
+
+.kb-watch-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.kb-watch-head h2 {
+  margin: 0;
+  font-size: 16px;
+  flex: none;
+}
+
+.kb-watch-state {
+  flex: 1;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.kb-watch-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.kb-watch-dot.is-on {
+  background: var(--accent);
+}
+
+.kb-watch-paths {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+}
+
+.kb-watch-paths li code {
+  font-size: 12px;
+  word-break: break-all;
+}
