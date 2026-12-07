@@ -42,4 +42,4 @@ def test_api_config_route(monkeypatch):
     client = TestClient(create_app())
     resp = client.get("/api/config")
     assert resp.status_code == 200
-    assert resp.json() == {"ollama_url": "http://example:1234"}
+    assert resp.json()["ollama_url"] == "http://example:1234"

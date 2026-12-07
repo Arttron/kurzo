@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
 import '../ask.css';
 import { askStream } from '../askStream.js';
-import { ASK } from '../askStrings.js';
+import { useI18n } from '../i18n.jsx';
 
 export default function AskPanel({ runId }) {
+  const { t: tr, lang } = useI18n();
+  const ASK = tr.ask;
   const [turns, setTurns] = useState([]);
   const [text, setText] = useState('');
   const [running, setRunning] = useState(false);
@@ -57,6 +59,7 @@ export default function AskPanel({ runId }) {
       await askStream({
         question: q,
         runId: runId ?? null,
+        lang,
         signal: controller.signal,
         onProgress: (p) => {
           update(id, (t) => {

@@ -1,0 +1,13 @@
+{
+  "modules": {
+    "reconcile": false,
+    "search": true,
+    "rerank": true
+  },
+  "languages": [
+    "lt",
+    "en",
+    "ru"
+  ],
+  "default_language": "lt"
+}

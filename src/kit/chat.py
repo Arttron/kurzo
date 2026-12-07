@@ -41,7 +41,7 @@ class ChatError(RuntimeError):
     """Raised when the chat service is unreachable or returns an error."""
 
 
-def build_messages(question: str, excerpts: list[Excerpt]) -> list[dict]:
+def build_messages(question: str, excerpts: list[Excerpt], lang: str | None = None) -> list[dict]:
     """Build system + user messages from excerpts and a question."""
     user_content = (
         "Ištraukos:\n"
@@ -51,6 +51,10 @@ def build_messages(question: str, excerpts: list[Excerpt]) -> list[dict]:
     )
     if re.search(r"[Ѐ-ӿ]", question):
         user_content += "\n\nAtsakyk rusų kalba (отвечай на русском языке)."
+    elif lang == 'ru':
+        user_content += "\n\nAtsakyk rusų kalba (отвечай на русском языке)."
+    elif lang == 'en':
+        user_content += "\n\nAnswer in English."
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": user_content},
@@ -63,6 +67,7 @@ def stream_answer(
     model: str | None = None,
     url: str | None = None,
     timeout: float = 300.0,
+    lang: str | None = None,
 ):
     """Yield text pieces from Ollama's streaming chat endpoint."""
     if not excerpts:
@@ -77,7 +82,7 @@ def stream_answer(
         "model": model,
         "stream": True,
         "options": {"temperature": 0.2},
-        "messages": build_messages(question, excerpts),
+        "messages": build_messages(question, excerpts, lang=lang),
     }
 
     if model.startswith("qwen3"):

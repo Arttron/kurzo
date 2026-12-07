@@ -27,9 +27,9 @@ def data_dir() -> Path:
     return path
 
 
-def make_index() -> SearchIndex:
+def make_index(rerank: bool = True) -> SearchIndex:
     scorer = None
-    if importlib.util.find_spec('sentence_transformers') is not None:
+    if rerank and importlib.util.find_spec('sentence_transformers') is not None:
         from kit.rerank import CrossEncoderScorer
 
         scorer = CrossEncoderScorer()
@@ -54,6 +54,7 @@ def create_router(get_index, get_runs) -> APIRouter:
     class AskRequest(BaseModel):
         question: str = Field(min_length=1)
         run_id: str | None = None
+        lang: str | None = None
 
     router = APIRouter()
 
@@ -95,7 +96,7 @@ def create_router(get_index, get_runs) -> APIRouter:
             ])
             yield sse('progress', {'stage': 'generate', 'count': len(excerpts)})
             try:
-                for piece in chat.stream_answer(req.question, excerpts):
+                for piece in chat.stream_answer(req.question, excerpts, **({'lang': req.lang} if req.lang else {})):
                     yield sse('token', piece)
             except ChatError as exc:
                 yield sse('error', str(exc))

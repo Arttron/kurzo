@@ -95,3 +95,22 @@ body { font-size: 14px; background: var(--bg); color: var(--text); }
 .documents h2, .results h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
 .error { border: none; border-radius: var(--radius-sm); }
 @media (max-width: 640px) { html, body { overflow-x: hidden; } .app { padding: 14px 12px 40px; } }
+
+/* Language switch */
+.header-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lang-switch { display: inline-flex; gap: 2px; background: var(--bg-elev); border-radius: var(--radius-pill); padding: 3px; box-shadow: var(--inset-sm); }
+.lang-btn { background: transparent; border: none; color: var(--text-dim); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; padding: 4px 8px; border-radius: var(--radius-pill); cursor: pointer; transition: all 0.15s ease; min-width: 28px; }
+.lang-btn:hover { color: var(--text); }
+.lang-btn.lang-on { background: var(--accent); color: var(--on-accent); box-shadow: var(--raised-xs); }
+.lang-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Spacing between sections: raised controls cast ~8px shadows, so blocks need room */
+.app-header { margin-bottom: 4px; }
+.documents, .results { margin-top: 32px; }
+.documents h2, .results h2 { margin: 0 0 14px; }
+.doc-list { gap: 12px; }
+.results-head { margin-bottom: 18px; }
+.results-head h2 { margin: 0; }
+.result { margin: 0 0 20px; }
+.empty { padding: 32px 0; }
+.dropzone-actions { gap: 14px; }

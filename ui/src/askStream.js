@@ -45,6 +45,7 @@ export function parseSseBlocks(buffer) {
  * @param {{
  *   question: string,
  *   runId?: string|null,
+ *   lang?: string,
  *   onProgress?: (data: any) => void,
  *   onSources?: (data: any) => void,
  *   onToken?: (data: any) => void,
@@ -52,11 +53,13 @@ export function parseSseBlocks(buffer) {
  *   signal?: AbortSignal
  * }} opts
  */
-export async function askStream({ question, runId = null, onProgress, onSources, onToken, onError, signal }) {
+export async function askStream({ question, runId = null, lang, onProgress, onSources, onToken, onError, signal }) {
+  const body = { question, run_id: runId };
+  if (lang) body.lang = lang;
   const resp = await fetch('/api/ask', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question, run_id: runId }),
+    body: JSON.stringify(body),
     signal,
   });
 

@@ -11,35 +11,40 @@ from fastapi.staticfiles import StaticFiles
 
 from kit import service
 from kit.ask_api import create_router, make_index, warmup
+from kit.build_config import BuildConfig, load_build_config
 
 HOST = '127.0.0.1'
 PORT = 8710
 
 
-def create_app(index=None, auto_index: bool = False, warmup_on_start: bool = False) -> FastAPI:
+def create_app(index=None, auto_index: bool = False, warmup_on_start: bool = False, build: BuildConfig | None = None) -> FastAPI:
     """Build the app. `index` is a SearchIndex (created lazily when None).
 
     auto_index: also add files from /api/reconcile and /api/demo to the search index.
     warmup_on_start: load the embedding, reranker and chat models in the background.
     """
+    build = build or load_build_config()
+
+    search = build.enabled('search')
 
     @asynccontextmanager
     async def lifespan(app):
-        if warmup_on_start:
+        if warmup_on_start and search:
             threading.Thread(target=lambda: warmup(get_index()), daemon=True).start()
         yield
 
     app = FastAPI(title='Local AI Kit', lifespan=lifespan)
     app.state.runs = {}
     app.state.index = index
+    app.state.build = build
 
     def get_index():
         if app.state.index is None:
-            app.state.index = make_index()
+            app.state.index = make_index(rerank=build.enabled('rerank'))
         return app.state.index
 
     def index_paths(paths):
-        if not auto_index:
+        if not auto_index or not search:
             return
         for path in paths:
             try:
@@ -47,7 +52,8 @@ def create_app(index=None, auto_index: bool = False, warmup_on_start: bool = Fal
             except ValueError:
                 pass  # unsupported file types are simply not searchable
 
-    app.include_router(create_router(get_index, lambda: app.state.runs))
+    if search:
+        app.include_router(create_router(get_index, lambda: app.state.runs))
 
     @app.get('/api/health')
     async def health():
@@ -56,59 +62,60 @@ def create_app(index=None, auto_index: bool = False, warmup_on_start: bool = Fal
     @app.get('/api/config')
     async def get_config():
         from kit.config import get_settings
-        return {"ollama_url": get_settings().ollama_url}
+        return {"ollama_url": get_settings().ollama_url, **build.to_dict()}
 
-    @app.post('/api/reconcile')
-    def reconcile(files: list[UploadFile] = File(...)):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            written_paths: list[Path] = []
-            for upload in files:
-                data = upload.file.read()
-                dest = Path(tmpdir) / Path(upload.filename or 'file').name
-                dest.write_bytes(data)
-                written_paths.append(dest)
-            result = service.run_reconciliation(written_paths)
-            index_paths(written_paths)
-        run_id = uuid.uuid4().hex
-        run = {'id': run_id, **result}
-        app.state.runs[run_id] = run
-        return run
+    if build.enabled('reconcile'):
+        @app.post('/api/reconcile')
+        def reconcile(files: list[UploadFile] = File(...)):
+            with tempfile.TemporaryDirectory() as tmpdir:
+                written_paths: list[Path] = []
+                for upload in files:
+                    data = upload.file.read()
+                    dest = Path(tmpdir) / Path(upload.filename or 'file').name
+                    dest.write_bytes(data)
+                    written_paths.append(dest)
+                result = service.run_reconciliation(written_paths)
+                index_paths(written_paths)
+            run_id = uuid.uuid4().hex
+            run = {'id': run_id, **result}
+            app.state.runs[run_id] = run
+            return run
 
-    @app.post('/api/demo')
-    def demo():
-        demo_dir = Path(__file__).resolve().parents[2] / 'demo'
-        if not demo_dir.exists():
-            raise HTTPException(status_code=404, detail='Demo files not found')
-        paths = sorted(
-            p for p in demo_dir.iterdir()
-            if p.suffix.lower() in ('.xlsx', '.csv', '.pdf')
-        )
-        result = service.run_reconciliation(paths)
-        index_paths(paths)
-        run_id = uuid.uuid4().hex
-        run = {'id': run_id, **result}
-        app.state.runs[run_id] = run
-        return run
+        @app.post('/api/demo')
+        def demo():
+            demo_dir = Path(__file__).resolve().parents[2] / 'demo'
+            if not demo_dir.exists():
+                raise HTTPException(status_code=404, detail='Demo files not found')
+            paths = sorted(
+                p for p in demo_dir.iterdir()
+                if p.suffix.lower() in ('.xlsx', '.csv', '.pdf')
+            )
+            result = service.run_reconciliation(paths)
+            index_paths(paths)
+            run_id = uuid.uuid4().hex
+            run = {'id': run_id, **result}
+            app.state.runs[run_id] = run
+            return run
 
-    @app.get('/api/runs/{run_id}')
-    def get_run(run_id: str):
-        run = app.state.runs.get(run_id)
-        if run is None:
-            raise HTTPException(status_code=404, detail='Run not found')
-        return run
+        @app.get('/api/runs/{run_id}')
+        def get_run(run_id: str):
+            run = app.state.runs.get(run_id)
+            if run is None:
+                raise HTTPException(status_code=404, detail='Run not found')
+            return run
 
-    @app.get('/api/runs/{run_id}/csv')
-    def get_run_csv(run_id: str):
-        run = app.state.runs.get(run_id)
-        if run is None:
-            raise HTTPException(status_code=404, detail='Run not found')
-        return Response(
-            content=service.to_csv(run),
-            media_type='text/csv; charset=utf-8',
-            headers={
-                'Content-Disposition': f'attachment; filename="reconciliation-{run_id}.csv"',
-            },
-        )
+        @app.get('/api/runs/{run_id}/csv')
+        def get_run_csv(run_id: str):
+            run = app.state.runs.get(run_id)
+            if run is None:
+                raise HTTPException(status_code=404, detail='Run not found')
+            return Response(
+                content=service.to_csv(run),
+                media_type='text/csv; charset=utf-8',
+                headers={
+                    'Content-Disposition': f'attachment; filename="reconciliation-{run_id}.csv"',
+                },
+            )
 
     static_dir = Path(__file__).parent / 'static'
     if static_dir.is_dir():

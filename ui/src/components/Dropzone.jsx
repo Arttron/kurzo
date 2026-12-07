@@ -1,7 +1,8 @@
 import { useState, useRef } from 'react';
-import { UI } from '../strings.js';
+import { useI18n } from '../i18n.jsx';
 
-export default function Dropzone({ onFiles, onDemo, busy }) {
+export default function Dropzone({ onFiles, onDemo, busy, hint, statusText }) {
+  const { t } = useI18n();
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef(null);
 
@@ -18,15 +19,15 @@ export default function Dropzone({ onFiles, onDemo, busy }) {
         onFiles(files);
       }}
     >
-      <h2 className="dropzone-title">{UI.dropTitle}</h2>
-      <p className="dropzone-hint">{UI.dropHint}</p>
+      <h2 className="dropzone-title">{t.ui.dropTitle}</h2>
+      <p className="dropzone-hint">{hint ?? t.ui.dropHint}</p>
       <input
         ref={inputRef}
         type="file"
         multiple
         accept=".xlsx,.csv,.pdf"
         className="visually-hidden"
-        aria-label={UI.browse}
+        aria-label={t.ui.browse}
         onChange={(e) => {
           const files = Array.from(e.target.files);
           if (files.length === 0) return;
@@ -41,18 +42,20 @@ export default function Dropzone({ onFiles, onDemo, busy }) {
           disabled={busy}
           onClick={() => inputRef.current.click()}
         >
-          {UI.browse}
+          {t.ui.browse}
         </button>
-        <button
-          type="button"
-          className="btn btn-ghost"
-          disabled={busy}
-          onClick={onDemo}
-        >
-          {UI.demo}
-        </button>
+        {onDemo && (
+          <button
+            type="button"
+            className="btn btn-ghost"
+            disabled={busy}
+            onClick={onDemo}
+          >
+            {t.ui.demo}
+          </button>
+        )}
       </div>
-      {busy && <p className="dropzone-status" role="status">{UI.running}</p>}
+      {busy && <p className="dropzone-status" role="status">{statusText ?? t.ui.running}</p>}
     </section>
   );
 }
