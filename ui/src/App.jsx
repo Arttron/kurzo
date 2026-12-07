@@ -1,91 +1,49 @@
-import { useState } from 'react';
-import Dropzone from './components/Dropzone.jsx';
-import DocumentList from './components/DocumentList.jsx';
-import ResultCard from './components/ResultCard.jsx';
-import AskPanel from './components/AskPanel.jsx';
-import { runDemo, uploadFiles, indexFiles, csvUrl } from './api.js';
-import { useI18n, LangSwitch } from './i18n.jsx';
+import { useI18n } from './i18n.jsx';
+import { useRoute } from './route.js';
+import AppNav from './components/AppNav.jsx';
+import ChatPage from './pages/ChatPage.jsx';
+import KbPage from './pages/KbPage.jsx';
+import ReconcilePage from './pages/ReconcilePage.jsx';
+import './nav.css';
 
 const MODULES = __KIT_BUILD__.modules;
-const HAS_RECONCILE = MODULES.reconcile.enabled;
+const HAS_CHAT = MODULES.chat.enabled;
 const HAS_KB = MODULES.kb.enabled;
+const HAS_RECONCILE = MODULES.reconcile.enabled;
 
 export default function App() {
-	const { t } = useI18n();
-	const [run, setRun] = useState(null);
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState(null);
-	const [docs, setDocs] = useState(null);
+  const { t } = useI18n();
 
-	const start = async (action) => {
-		setBusy(true);
-		setError(null);
-		try {
-			setRun(await action());
-		} catch (e) {
-			setError(e.message);
-		} finally {
-			setBusy(false);
-		}
-	};
+  const items = [];
+  if (HAS_CHAT && HAS_KB) items.push({ route: 'chat', icon: '💬', label: t.nav.chat });
+  if (HAS_KB) items.push({ route: 'kb', icon: '📚', label: t.nav.kb });
+  if (HAS_RECONCILE) items.push({ route: 'reconcile', icon: '🧾', label: t.nav.reconcile });
 
-	const onFiles = (files) => start(() => uploadFiles(files));
-	const onDemo = () => start(runDemo);
+  const defaultRoute = items.length > 0 ? items[0].route : 'reconcile';
+  const route = useRoute(defaultRoute);
+  const current = items.some((i) => i.route === route)
+    ? route
+    : (items.length > 0 ? items[0].route : null);
 
-	const onIndex = async (files) => {
-		setBusy(true);
-		setError(null);
-		try {
-			const r = await indexFiles(files);
-			setDocs((prev) => ({
-				documents: [...(prev ? prev.documents : []), ...r.documents],
-			}));
-		} catch (e) {
-			setError(e.message);
-		} finally {
-			setBusy(false);
-		}
-	};
+  const subtitle =
+    HAS_RECONCILE && HAS_KB
+      ? t.ui.subtitle
+      : HAS_RECONCILE
+        ? t.ui.subtitleReconcile
+        : t.ui.subtitleSearch;
 
-	const subtitle =
-		HAS_RECONCILE && HAS_KB
-			? t.ui.subtitle
-			: HAS_RECONCILE
-				? t.ui.subtitleReconcile
-				: t.ui.subtitleSearch;
-
-	return (
-		<main className="app">
-			<header className="app-header">
-				<div className="header-row">
-					<h1>{t.ui.title}</h1>
-					<LangSwitch />
-				</div>
-				<p className="subtitle">{subtitle}</p>
-			</header>
-			{HAS_RECONCILE ? (
-				<>
-					<Dropzone onFiles={onFiles} onDemo={onDemo} busy={busy} hint={t.ui.dropHint} statusText={t.ui.running} />
-					{error ? <p className="error" role="alert">{t.ui.error}: {error}</p> : null}
-					{run ? (<>
-						<DocumentList documents={run.documents} />
-						<section className="results">
-							<div className="results-head">
-								<h2>{t.ui.results}</h2>
-								<a className="btn btn-ghost" href={csvUrl(run.id)} download>{t.ui.exportCsv}</a>
-							</div>
-							{run.results.length === 0 ? <p className="empty">{t.ui.noResults}</p> : run.results.map((r) => <ResultCard key={r.order_no} result={r} />)}
-						</section>
-					</>) : <p className="empty">{t.ui.noResults}</p>}
-				</>
-			) : (
-				<>
-					<Dropzone onFiles={onIndex} hint={t.ui.dropHintSearch} statusText={t.ui.indexing} busy={busy} />
-					{error ? <p className="error" role="alert">{t.ui.error}: {error}</p> : null}
-					{docs ? <DocumentList documents={docs.documents} /> : <p className="empty">{t.ui.noResultsSearch}</p>}
-				</>
-			)}
-			{HAS_KB && <AskPanel runId={run ? run.id : null} />}
-		</main>
-	);
+  return (
+    <div className="app-shell">
+      <AppNav items={items} current={current} />
+      <main className="app">
+        <header className="app-header">
+          <h1>{items.find((i) => i.route === current)?.label ?? t.ui.title}</h1>
+          <p className="subtitle">{subtitle}</p>
+        </header>
+        {current === 'chat' ? <ChatPage /> : null}
+        {current === 'kb' ? <KbPage /> : null}
+        {current === 'reconcile' ? <ReconcilePage hasKb={HAS_KB} /> : null}
+      </main>
+    </div>
+  );
 }
