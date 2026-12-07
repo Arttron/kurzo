@@ -55,6 +55,7 @@ def rerank(
     scorer: CrossEncoderScorer,
     top_k: int = 6,
     threshold: float | None = None,
+    rel_threshold: float | None = None,
 ) -> RerankResult:
     candidates = candidates[:MAX_CANDIDATES]
     if not candidates:
@@ -79,5 +80,10 @@ def rerank(
 
     if threshold is not None:
         paired = [(c, s) for c, s in paired if s >= threshold]
+
+    # Keep only items scoring at least rel_threshold times the best score.
+    if rel_threshold is not None and paired:
+        best = paired[0][1]
+        paired = [(c, s) for c, s in paired if s >= best * rel_threshold]
 
     return RerankResult(paired[:top_k], True)
