@@ -3,20 +3,26 @@ import Dropzone from '../components/Dropzone.jsx';
 import DocumentList from '../components/DocumentList.jsx';
 import ResultCard from '../components/ResultCard.jsx';
 import AskPanel from '../components/AskPanel.jsx';
-import { runDemo, uploadFiles, csvUrl } from '../api.js';
+import { runDemo, uploadFiles, csvUrl, createChat } from '../api.js';
 import { useI18n } from '../i18n.jsx';
 
-export default function ReconcilePage({ hasKb }) {
+export default function ReconcilePage({ hasKb, hasChat }) {
   const { t } = useI18n();
   const [run, setRun] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [runChat, setRunChat] = useState(null);
 
   const start = async (action) => {
     setBusy(true);
     setError(null);
+    setRunChat(null);
     try {
-      setRun(await action());
+      const r = await action();
+      setRun(r);
+      if (hasKb && hasChat) {
+        setRunChat(await createChat({ run_id: r.id }));
+      }
     } catch (e) {
       setError(e.message);
     } finally {
@@ -41,7 +47,8 @@ export default function ReconcilePage({ hasKb }) {
           {run.results.length === 0 ? <p className="empty">{t.ui.noResults}</p> : run.results.map((r) => <ResultCard key={r.order_no} result={r} />)}
         </section>
       </>) : <p className="empty">{t.ui.noResults}</p>}
-      {hasKb ? <AskPanel runId={run ? run.id : null} /> : null}
+      {hasKb && runChat ? <AskPanel key={runChat.id} chatId={runChat.id} runId={run.id} /> : null}
+      {hasKb && !runChat ? <AskPanel runId={run ? run.id : null} /> : null}
     </>
   );
 }

@@ -15,7 +15,7 @@ export default function App() {
   const { t } = useI18n();
 
   const items = [];
-  if (HAS_CHAT && HAS_KB) items.push({ route: 'chat', icon: '💬', label: t.nav.chat });
+  if (HAS_CHAT) items.push({ route: 'chat', icon: '💬', label: t.nav.chat });
   if (HAS_KB) items.push({ route: 'kb', icon: '📚', label: t.nav.kb });
   if (HAS_RECONCILE) items.push({ route: 'reconcile', icon: '🧾', label: t.nav.reconcile });
 
@@ -40,9 +40,9 @@ export default function App() {
           <h1>{items.find((i) => i.route === current)?.label ?? t.ui.title}</h1>
           <p className="subtitle">{subtitle}</p>
         </header>
-        {current === 'chat' ? <ChatPage /> : null}
+        {current === 'chat' ? <ChatPage hasKb={HAS_KB} /> : null}
         {current === 'kb' ? <KbPage /> : null}
-        {current === 'reconcile' ? <ReconcilePage hasKb={HAS_KB} /> : null}
+        {current === 'reconcile' ? <ReconcilePage hasKb={HAS_KB} hasChat={HAS_CHAT} /> : null}
       </main>
     </div>
   );
