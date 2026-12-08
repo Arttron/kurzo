@@ -19,12 +19,15 @@ from kit.chats_api import create_chats_router
 from kit.kb_api import create_kb_router
 from kit.kb_store import KbStore
 from kit.kb_watch import KbWatcher
+from kit.system_info import create_system_router
+from kit.settings import SettingsService
+from kit.settings_api import create_settings_router
 
 HOST = '127.0.0.1'
 PORT = 8710
 
 
-def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: bool = False, watch_on_start: bool = False, build: BuildConfig | None = None, chats=None, channels_on_start: bool = False) -> FastAPI:
+def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: bool = False, watch_on_start: bool = False, build: BuildConfig | None = None, chats=None, channels_on_start: bool = False, load_settings: bool = False) -> FastAPI:
     """Build the app. `index` is a SearchIndex (created lazily when None).
 
     auto_index: also add files from /api/reconcile and /api/demo to the search index.
@@ -131,6 +134,32 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
         from kit.config import get_settings
         return {"ollama_url": get_settings().ollama_url, **build.to_dict(), "enabled": build.enabled_modules()}
 
+    # --- system info -------------------------------------------------------
+    app.include_router(create_system_router(build))
+
+    # --- settings ------------------------------------------------------------
+    def on_settings_change(keys):
+        if any(k.startswith('kb.docling') for k in keys):
+            convert._converter_cache.clear()
+        if any(k.startswith('kb.watch') for k in keys) and app.state.watcher is not None:
+            app.state.watcher.stop()
+            app.state.watcher = None
+            if search and build.enabled('kb.watch'):
+                get_watcher().start()
+        if 'channels.telegram.enabled' in keys and app.state.channels is not None:
+            app.state.channels.stop()
+            if build.enabled('channels.telegram'):
+                threading.Thread(target=app.state.channels.start, daemon=True).start()
+
+    app.state.settings = SettingsService(build, on_settings_change) if load_settings else None
+
+    def get_settings_service():
+        if app.state.settings is None:
+            app.state.settings = SettingsService(build, on_settings_change)
+        return app.state.settings
+
+    app.include_router(create_settings_router(get_settings_service))
+
     if build.enabled('reconcile'):
         @app.post('/api/reconcile')
         def reconcile(files: list[UploadFile] = File(...)):
@@ -191,4 +220,4 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
 
     return app
 
-app = create_app(auto_index=True, warmup_on_start=os.environ.get('KIT_WARMUP', '1') != '0', watch_on_start=True, channels_on_start=True)
+app = create_app(auto_index=True, warmup_on_start=os.environ.get('KIT_WARMUP', '1') != '0', watch_on_start=True, channels_on_start=True, load_settings=True)

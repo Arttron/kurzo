@@ -251,6 +251,10 @@ class BuildConfig:
         _walk(self._data["modules"])
         return result
 
+    def replace(self, data: dict) -> None:
+        """Validate *data* like the constructor and swap it in place (objects holding this config see the change)."""
+        self._data = _parse(data)
+
     def to_dict(self):
         return copy.deepcopy(self._data)
 
