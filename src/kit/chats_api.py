@@ -17,6 +17,7 @@ def create_chats_router(
     get_index: Callable | None,
     get_runs: Callable[[], dict],
     build: BuildConfig,
+    excerpts_fn: Callable | None = None,
 ) -> APIRouter:
     from pydantic import BaseModel, Field
 
@@ -24,16 +25,18 @@ def create_chats_router(
         title: str = ''
         use_kb: bool | None = None
         run_id: str | None = None
+        kb_ids: list[str] | None = None
 
     class ChatPatch(BaseModel):
         title: str | None = None
         use_kb: bool | None = None
+        kb_ids: list[str] | None = None
 
     class NewMessage(BaseModel):
         content: str = Field(min_length=1)
         lang: str | None = None
 
-    kb_on = get_index is not None
+    kb_on = get_index is not None or excerpts_fn is not None
 
     router = APIRouter()
 
@@ -43,16 +46,21 @@ def create_chats_router(
 
     @router.post('/api/chats')
     def create_chat(body: NewChat):
-        use_kb = body.use_kb if body.use_kb is not None else bool(build.get('chat.kb_default', False))
+        if body.kb_ids is not None:
+            kb_ids = body.kb_ids
+        elif body.use_kb is not None:
+            kb_ids = ['main'] if body.use_kb else []
+        else:
+            kb_ids = ['main'] if build.get('chat.kb_default', False) else []
         if not kb_on:
-            use_kb = False
+            kb_ids = []
         if body.run_id is not None:
             run = get_runs().get(body.run_id)
             if run is None:
                 raise HTTPException(status_code=404, detail='Run not found')
-            if kb_on:
-                use_kb = True
-        return get_chats().create(title=body.title, use_kb=use_kb, run_id=body.run_id)
+            if kb_on and body.kb_ids is None:
+                kb_ids = ['reconcile']
+        return get_chats().create(title=body.title, kb_ids=kb_ids, run_id=body.run_id)
 
     @router.get('/api/chats/{chat_id}')
     def get_chat(chat_id: str):
@@ -66,9 +74,15 @@ def create_chats_router(
         chat = get_chats().get(chat_id)
         if chat is None:
             raise HTTPException(status_code=404, detail='Chat not found')
-        if not kb_on and body.use_kb is True:
-            body.use_kb = None
-        updated = get_chats().update(chat_id, title=body.title, use_kb=body.use_kb)
+        if not kb_on:
+            # Without KB, force kb off so existing kb_ids are cleared
+            updated = get_chats().update(chat_id, title=body.title, kb_ids=[])
+        else:
+            # kb_ids takes precedence; fall back to legacy use_kb -> ['main'] / []
+            kb_ids = body.kb_ids
+            if kb_ids is None and body.use_kb is not None:
+                kb_ids = ['main'] if body.use_kb else []
+            updated = get_chats().update(chat_id, title=body.title, kb_ids=kb_ids)
         return updated
 
     @router.delete('/api/chats/{chat_id}')
@@ -90,10 +104,10 @@ def create_chats_router(
             excerpts = None
             sources = None
 
-            if chat['use_kb'] and kb_on:
+            if chat['kb_ids'] and kb_on:
                 yield sse('progress', {'stage': 'search'})
                 run = get_runs().get(chat['run_id']) if chat['run_id'] else None
-                excerpts = get_index().excerpts(body.content, run)
+                excerpts = excerpts_fn(chat['kb_ids'], body.content, run) if excerpts_fn is not None else get_index().excerpts(body.content, run)
                 sources = [{'n': e.n, 'source': e.source, 'text': e.text} for e in excerpts]
                 yield sse('sources', sources)
                 yield sse('progress', {'stage': 'generate', 'count': len(excerpts)})

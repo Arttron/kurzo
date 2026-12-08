@@ -145,9 +145,10 @@ class ChannelBot:
 
         chat = self.chats.find_external(self.channel, str(chat_id))
         if chat is None:
+            kb_ids = list(self.cfg('kb_ids', None) or (['main'] if self.cfg('use_kb', True) else []))
             chat = self.chats.create(
                 title=f'{name or chat_id} ({self.channel.capitalize()})',
-                use_kb=bool(self.cfg('use_kb', True)),
+                kb_ids=kb_ids,
                 channel=self.channel,
                 external_id=str(chat_id),
             )
@@ -155,7 +156,7 @@ class ChannelBot:
         history = self.chats.history(chat['id'], int(self.build.get('chat.history_turns', 6)))
         self.chats.add_message(chat['id'], 'user', text)
         try:
-            reply, sources = self.answer(text, history, chat['use_kb'])
+            reply, sources = self.answer(text, history, chat.get('kb_ids', chat.get('use_kb')))
         except Exception:
             log.exception('%s: answer failed for chat %s', self.channel, chat_id)
             self.api.send_message(chat_id, MSG_FAILED)
@@ -167,13 +168,19 @@ class ChannelBot:
         self.api.send_message(chat_id, reply)
 
 
-def make_answer(get_index):
-    """answer(question, history, use_kb) -> (text, sources) using the chat model and the knowledge base."""
+def make_answer(get_index, excerpts_fn=None):
+    """answer(question, history, kb) -> (text, sources) using the chat model and the knowledge base."""
     from kit import chat
 
-    def answer(question: str, history: list[dict], use_kb: bool) -> tuple[str, list[dict]]:
-        index = get_index() if (use_kb and get_index) else None
-        excerpts = index.excerpts(question) if index else None
+    def answer(question: str, history: list[dict], kb) -> tuple[str, list[dict]]:
+        if not kb:
+            excerpts = None
+        elif excerpts_fn is not None and isinstance(kb, list):
+            excerpts = excerpts_fn(kb, question, None)
+        elif get_index:
+            excerpts = get_index().excerpts(question)
+        else:
+            excerpts = None
         text = ''.join(chat.stream_chat(question, history, excerpts))
         sources = [{'n': e.n, 'source': e.source, 'text': e.text} for e in excerpts or []]
         return text, sources

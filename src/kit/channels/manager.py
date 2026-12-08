@@ -17,11 +17,12 @@ KNOWN = ('telegram', 'whatsapp', 'viber')
 
 
 class ChannelManager:
-    def __init__(self, build: BuildConfig, get_chats, get_index, api_factory=None):
+    def __init__(self, build: BuildConfig, get_chats, get_index, api_factory=None, excerpts_fn=None):
         self.build = build
         self._get_chats = get_chats
         self._get_index = get_index
         self._api_factory = api_factory or telegram.TelegramApi
+        self._excerpts_fn = excerpts_fn
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self._stop: threading.Event | None = None
@@ -60,7 +61,7 @@ class ChannelManager:
                 self._get_chats(),
                 self.pairing(),
                 self.build,
-                make_answer(self._get_index),  # without an index it answers as a general assistant
+                make_answer(self._get_index, self._excerpts_fn),  # without an index it answers as a general assistant
             )
             stop = threading.Event()
             thread = threading.Thread(target=bot.run, args=(stop,), daemon=True, name='telegram')
