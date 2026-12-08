@@ -12,6 +12,8 @@ from fastapi.staticfiles import StaticFiles
 from kit import convert, service
 from kit.ask_api import create_router, kb_dir, make_index, warmup, chats_path
 from kit.build_config import BuildConfig, load_build_config
+from kit.channels.manager import ChannelManager
+from kit.channels_api import create_channels_router
 from kit.chats import ChatStore
 from kit.chats_api import create_chats_router
 from kit.kb_api import create_kb_router
@@ -22,12 +24,13 @@ HOST = '127.0.0.1'
 PORT = 8710
 
 
-def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: bool = False, watch_on_start: bool = False, build: BuildConfig | None = None, chats=None) -> FastAPI:
+def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: bool = False, watch_on_start: bool = False, build: BuildConfig | None = None, chats=None, channels_on_start: bool = False) -> FastAPI:
     """Build the app. `index` is a SearchIndex (created lazily when None).
 
     auto_index: also add files from /api/reconcile and /api/demo to the search index.
     warmup_on_start: load the embedding, reranker and chat models in the background.
     watch_on_start: start the folder watcher on app startup.
+    channels_on_start: start channel bots on app startup.
     """
     build = build or load_build_config()
 
@@ -45,7 +48,16 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
         if watch_on_start and search and build.enabled('kb.watch'):
             get_watcher().start()
 
+        if channels_on_start and app.state.channels is not None:
+            def _start_channels():
+                app.state.channels.start()
+
+            threading.Thread(target=_start_channels, daemon=True).start()
+
         yield
+
+        if app.state.channels is not None:
+            app.state.channels.stop()
 
         if app.state.watcher is not None:
             app.state.watcher.stop()
@@ -60,6 +72,7 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
     app.state.chats = chats
     app.state.build = build
     app.state.watcher = None
+    app.state.channels = None
 
     def get_index():
         if app.state.index is None:
@@ -82,6 +95,15 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
         if app.state.watcher is None:
             app.state.watcher = KbWatcher(get_kb(), get_index, build)
         return app.state.watcher
+
+    # --- channels ----------------------------------------------------------
+    if build.enabled('channels'):
+        app.state.channels = ChannelManager(
+            build, get_chats, get_index if search else None
+        )
+        app.include_router(create_channels_router(lambda: app.state.channels))
+    else:
+        app.state.channels = None
 
     def index_paths(paths):
         if not auto_index or not search:
@@ -169,4 +191,4 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
 
     return app
 
-app = create_app(auto_index=True, warmup_on_start=os.environ.get('KIT_WARMUP', '1') != '0', watch_on_start=True)
+app = create_app(auto_index=True, warmup_on_start=os.environ.get('KIT_WARMUP', '1') != '0', watch_on_start=True, channels_on_start=True)
