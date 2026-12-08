@@ -53,12 +53,16 @@ DEFAULTS = {
         },
         "channels": {
             "enabled": True,
+            # each channel is off until the customer turns it on and adds a bot token
             "telegram": {
-                "enabled": True,
+                "enabled": False,
                 "allowed_chat_ids": [],
                 "use_kb": True,
                 "quote_sources": False,
             },
+            # WhatsApp and Viber deliver messages by webhook: they need a public HTTPS address
+            "whatsapp": {"enabled": False, "allowed_chat_ids": [], "use_kb": True, "quote_sources": False},
+            "viber": {"enabled": False, "allowed_chat_ids": [], "use_kb": True, "quote_sources": False},
         },
     },
 }

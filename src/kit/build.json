@@ -60,7 +60,19 @@
     "channels": {
       "enabled": true,
       "telegram": {
-        "enabled": true,
+        "enabled": false,
+        "allowed_chat_ids": [],
+        "use_kb": true,
+        "quote_sources": false
+      },
+      "whatsapp": {
+        "enabled": false,
+        "allowed_chat_ids": [],
+        "use_kb": true,
+        "quote_sources": false
+      },
+      "viber": {
+        "enabled": false,
         "allowed_chat_ids": [],
         "use_kb": true,
         "quote_sources": false
