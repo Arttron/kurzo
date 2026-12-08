@@ -23,6 +23,7 @@ class ChatStore:
                 id TEXT PRIMARY KEY,
                 title TEXT NOT NULL DEFAULT '',
                 use_kb INTEGER NOT NULL DEFAULT 0,
+                kb_ids TEXT,
                 run_id TEXT,
                 channel TEXT,
                 external_id TEXT,
@@ -44,6 +45,29 @@ class ChatStore:
                 WHERE channel IS NOT NULL;
             """
         )
+        # Migration: add kb_ids column if missing
+        cols = {
+            r["name"]
+            for r in self._conn.execute("PRAGMA table_info(chats)").fetchall()
+        }
+        if "kb_ids" not in cols:
+            self._conn.execute("ALTER TABLE chats ADD COLUMN kb_ids TEXT")
+            self._conn.commit()
+        # Backfill kb_ids from use_kb/run_id (idempotent)
+        self._conn.execute(
+            "UPDATE chats SET kb_ids = ? WHERE kb_ids IS NULL AND use_kb = 1 "
+            "AND run_id IS NOT NULL",
+            (json.dumps(["reconcile"]),),
+        )
+        self._conn.execute(
+            "UPDATE chats SET kb_ids = ? WHERE kb_ids IS NULL AND use_kb = 1",
+            (json.dumps(["main"]),),
+        )
+        self._conn.execute(
+            "UPDATE chats SET kb_ids = ? WHERE kb_ids IS NULL",
+            (json.dumps([]),),
+        )
+        self._conn.commit()
 
     # ------------------------------------------------------------------
     # Helpers
@@ -52,8 +76,19 @@ class ChatStore:
     def _row(self, row, prefix: str = "") -> dict:
         """Convert a sqlite3.Row to a plain dict with bool casting."""
         d = dict(row)
-        if f"{prefix}use_kb" in d:
-            d[f"{prefix}use_kb"] = bool(d[f"{prefix}use_kb"])
+        kb_key = f"{prefix}kb_ids"
+        if kb_key in d:
+            raw = d[kb_key]
+            if isinstance(raw, str):
+                try:
+                    d[kb_key] = json.loads(raw)
+                except (json.JSONDecodeError, TypeError):
+                    d[kb_key] = []
+            if not isinstance(d[kb_key], list):
+                d[kb_key] = []
+        use_kb_key = f"{prefix}use_kb"
+        if use_kb_key in d:
+            d[use_kb_key] = bool(d.get(kb_key, []))
         return d
 
     # ------------------------------------------------------------------
@@ -67,20 +102,34 @@ class ChatStore:
         run_id: str | None = None,
         channel: str | None = None,
         external_id: str | None = None,
+        kb_ids: list | None = None,
     ) -> dict:
+        if kb_ids is None:
+            kb_ids = ["main"] if use_kb else []
         now = time.time()
         chat_id = uuid.uuid4().hex
         with self._lock:
             self._conn.execute(
-                "INSERT INTO chats (id, title, use_kb, run_id, channel, external_id, created, updated) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (chat_id, title, int(use_kb), run_id, channel, external_id, now, now),
+                "INSERT INTO chats (id, title, use_kb, kb_ids, run_id, channel, external_id, created, updated) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    chat_id,
+                    title,
+                    int(bool(kb_ids)),
+                    json.dumps(kb_ids),
+                    run_id,
+                    channel,
+                    external_id,
+                    now,
+                    now,
+                ),
             )
             self._conn.commit()
         return {
             "id": chat_id,
             "title": title,
-            "use_kb": use_kb,
+            "use_kb": bool(kb_ids),
+            "kb_ids": kb_ids,
             "run_id": run_id,
             "channel": channel,
             "external_id": external_id,
@@ -115,7 +164,20 @@ class ChatStore:
                 ).fetchall()
         return [self._row(r) for r in rows]
 
-    def update(self, chat_id: str, title: str | None = None, use_kb: bool | None = None) -> dict | None:
+    def update(
+        self,
+        chat_id: str,
+        title: str | None = None,
+        use_kb: bool | None = None,
+        kb_ids: list | None = None,
+    ) -> dict | None:
+        if kb_ids is not None:
+            if not isinstance(kb_ids, list) or not all(
+                isinstance(x, str) for x in kb_ids
+            ):
+                raise ValueError("kb_ids must be a list of strings")
+        elif use_kb is not None:
+            kb_ids = ["main"] if use_kb else []
         with self._lock:
             row = self._conn.execute(
                 "SELECT * FROM chats WHERE id = ?", (chat_id,)
@@ -128,7 +190,12 @@ class ChatStore:
             if title is not None:
                 sets.append("title = ?")
                 values.append(title)
-            if use_kb is not None:
+            if kb_ids is not None:
+                sets.append("kb_ids = ?")
+                sets.append("use_kb = ?")
+                values.append(json.dumps(kb_ids))
+                values.append(int(bool(kb_ids)))
+            elif use_kb is not None:
                 sets.append("use_kb = ?")
                 values.append(int(use_kb))
             if not sets:
