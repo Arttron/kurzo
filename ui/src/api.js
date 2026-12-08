@@ -27,40 +27,75 @@ export function csvUrl(runId) {
 	return `/api/runs/${runId}/csv`;
 }
 
-export async function listKbDocs() {
-	return parse(await fetch('/api/kb/docs'));
+function kbBase(kbId) {
+	return kbId ? `/api/kbs/${encodeURIComponent(kbId)}` : '/api/kb';
 }
 
-export async function uploadKbDocs(files) {
+export async function listKbs() {
+	return parse(await fetch('/api/kbs'));
+}
+
+export async function createKb(params) {
+	return parse(await fetch('/api/kbs', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(params),
+	}));
+}
+
+export async function patchKb(id, params) {
+	return parse(await fetch(`/api/kbs/${encodeURIComponent(id)}`, {
+		method: 'PATCH',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(params),
+	}));
+}
+
+export async function deleteKb(id) {
+	return parse(await fetch(`/api/kbs/${encodeURIComponent(id)}`, { method: 'DELETE' }));
+}
+
+export async function listKbDocs(kbId) {
+	const base = kbBase(kbId);
+	return parse(await fetch(`${base}/docs`));
+}
+
+export async function uploadKbDocs(files, kbId) {
+	const base = kbBase(kbId);
 	const body = new FormData();
 	for (const f of files) body.append('files', f, f.name);
-	return parse(await fetch('/api/kb/docs', { method: 'POST', body }));
+	return parse(await fetch(`${base}/docs`, { method: 'POST', body }));
 }
 
-export async function getKbDoc(name) {
-	return parse(await fetch(`/api/kb/docs/${encodeURIComponent(name)}`));
+export async function getKbDoc(name, kbId) {
+	const base = kbBase(kbId);
+	return parse(await fetch(`${base}/docs/${encodeURIComponent(name)}`));
 }
 
-export async function saveKbDoc(name, markdown) {
-	return parse(await fetch(`/api/kb/docs/${encodeURIComponent(name)}`, {
+export async function saveKbDoc(name, markdown, kbId) {
+	const base = kbBase(kbId);
+	return parse(await fetch(`${base}/docs/${encodeURIComponent(name)}`, {
 		method: 'PUT',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ markdown }),
 	}));
 }
 
-export async function deleteKbDoc(name) {
-	return parse(await fetch(`/api/kb/docs/${encodeURIComponent(name)}`, { method: 'DELETE' }));
+export async function deleteKbDoc(name, kbId) {
+	const base = kbBase(kbId);
+	return parse(await fetch(`${base}/docs/${encodeURIComponent(name)}`, { method: 'DELETE' }));
 }
 
-export async function getKbWatch() {
-	const resp = await fetch('/api/kb/watch');
+export async function getKbWatch(kbId) {
+	const base = kbBase(kbId);
+	const resp = await fetch(`${base}/watch`);
 	if (resp.status === 404) return null;
 	return parse(resp);
 }
 
-export async function scanKbWatch() {
-	return parse(await fetch('/api/kb/watch/scan', { method: 'POST' }));
+export async function scanKbWatch(kbId) {
+	const base = kbBase(kbId);
+	return parse(await fetch(`${base}/watch/scan`, { method: 'POST' }));
 }
 
 export async function listChats(runId) {

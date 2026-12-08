@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useI18n } from '../i18n.jsx';
 import { getKbDoc, saveKbDoc } from '../api.js';
 
-export default function KbEditor({ name, onClose, onSaved }) {
+export default function KbEditor({ name, kbId, onClose, onSaved }) {
   const { t } = useI18n();
   const [text, setText] = useState('');
   const [orig, setOrig] = useState('');
@@ -15,7 +15,7 @@ export default function KbEditor({ name, onClose, onSaved }) {
     let cancelled = false;
     (async () => {
       try {
-        const r = await getKbDoc(name);
+        const r = await getKbDoc(name, kbId);
         if (!cancelled) {
           setText(r.markdown);
           setOrig(r.markdown);
@@ -30,13 +30,13 @@ export default function KbEditor({ name, onClose, onSaved }) {
       }
     })();
     return () => { cancelled = true; };
-  }, [name]);
+  }, [name, kbId]);
 
   const handleSave = async () => {
     setSaving(true);
     setError(null);
     try {
-      const r = await saveKbDoc(name, text);
+      const r = await saveKbDoc(name, text, kbId);
       setOrig(text);
       setMode('view');
       setStatus(t.kb.saved(r.chunks));

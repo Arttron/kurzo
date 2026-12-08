@@ -2,7 +2,7 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import { getKbWatch, scanKbWatch } from '../api.js';
 import { useI18n } from '../i18n.jsx';
 
-export default function WatchStatus({ onChanged }) {
+export default function WatchStatus({ kbId, onChanged }) {
   const { t, locale } = useI18n();
   const [s, setS] = useState(null);
   const [scanning, setScanning] = useState(false);
@@ -12,11 +12,11 @@ export default function WatchStatus({ onChanged }) {
 
   const load = useCallback(async () => {
     try {
-      setS(await getKbWatch());
+      setS(await getKbWatch(kbId));
     } catch {
       // server restarting: keep the last known status until the next poll
     }
-  }, []);
+  }, [kbId]);
 
   useEffect(() => {
     load();
@@ -37,7 +37,7 @@ export default function WatchStatus({ onChanged }) {
     setErr(null);
     setResult(null);
     try {
-      const r = await scanKbWatch();
+      const r = await scanKbWatch(kbId);
       setResult(r);
       await load();
       onChanged?.();
