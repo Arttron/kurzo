@@ -85,10 +85,63 @@
   color: var(--muted);
 }
 
-.chat-list-del {
+/* Item menu */
+.item-menu {
+  position: relative;
   flex-shrink: 0;
-  padding: 6px 10px;
-  font-size: 12px;
+}
+
+.item-menu-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.item-menu-btn:hover,
+.item-menu-btn[aria-expanded="true"] {
+  box-shadow: var(--raised-sm);
+  color: var(--text);
+}
+
+.item-menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  min-width: 160px;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  background: var(--bg-elev-2);
+  box-shadow: var(--raised-sm);
+  border-radius: var(--radius);
+}
+
+.item-menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.item-menu-item:hover {
+  box-shadow: var(--inset-sm);
+}
+
+.item-menu-item.is-danger {
+  color: #b3412f;
 }
 
 /* KB toggle in chat header */

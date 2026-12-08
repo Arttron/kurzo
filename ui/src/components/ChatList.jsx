@@ -1,9 +1,8 @@
-import { useState } from 'react';
 import { useI18n } from '../i18n.jsx';
+import ItemMenu from './ItemMenu.jsx';
 
 export default function ChatList({ chats, selected, onSelect, onNew, onDelete }) {
   const { t, locale } = useI18n();
-  const [confirm, setConfirm] = useState(null);
 
   return (
     <aside className="chat-list">
@@ -25,21 +24,16 @@ export default function ChatList({ chats, selected, onSelect, onNew, onDelete })
                   {new Date(c.updated * 1000).toLocaleString(locale)}
                 </span>
               </button>
-              <button
-                type="button"
-                className="btn btn-ghost chat-list-del"
-                title={confirm === c.id ? t.chats.confirmDelete : undefined}
-                onClick={() => {
-                  if (confirm === c.id) {
-                    setConfirm(null);
-                    onDelete(c.id);
-                  } else {
-                    setConfirm(c.id);
-                  }
-                }}
-              >
-                {confirm === c.id ? t.chats.confirmDelete : t.chats.delete}
-              </button>
+              <ItemMenu
+                label={t.chats.actions}
+                items={[{
+                  key: 'delete',
+                  label: t.chats.delete,
+                  confirm: t.chats.confirmDelete,
+                  danger: true,
+                  onSelect: () => onDelete(c.id),
+                }]}
+              />
             </li>
           ))}
         </ul>
