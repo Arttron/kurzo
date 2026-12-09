@@ -158,3 +158,58 @@
 .chat-page > * {
   min-width: 0;
 }
+
+/* KB Picker */
+.kb-picker {
+  position: relative;
+  display: inline-block;
+}
+
+.kb-picker-btn {
+  background: var(--bg);
+  border: none;
+  box-shadow: var(--raised-xs);
+  border-radius: var(--radius-pill);
+  padding: 4px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  max-width: 220px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kb-picker-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  min-width: 240px;
+  background: var(--bg-elev-2);
+  box-shadow: var(--raised);
+  border-radius: var(--radius);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kb-picker-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.kb-picker-item:hover {
+  background: var(--bg);
+}
+
+.kb-picker-meta {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}

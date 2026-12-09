@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import ChatList from '../components/ChatList.jsx';
 import AskPanel, { turnsFromMessages } from '../components/AskPanel.jsx';
-import { listChats, createChat, getChat, patchChat, deleteChat } from '../api.js';
+import KbPicker from '../components/KbPicker.jsx';
+import { listChats, createChat, getChat, patchChat, deleteChat, listKbs } from '../api.js';
 import { useI18n } from '../i18n.jsx';
 import '../chats.css';
 
@@ -13,6 +14,7 @@ export default function ChatPage({ hasKb }) {
   const [selected, setSelected] = useState(() => localStorage.getItem(STORAGE_KEY));
   const [turns, setTurns] = useState([]);
   const [chat, setChat] = useState(null);
+  const [kbs, setKbs] = useState([]);
 
   const loadChats = useCallback(async () => {
     const r = await listChats();
@@ -20,7 +22,7 @@ export default function ChatPage({ hasKb }) {
     return r.chats;
   }, []);
 
-  // on mount: pick the stored chat, else the newest one, else create one
+  // on mount: pick the stored chat, else the newest one, else create one; load KB list
   useEffect(() => {
     loadChats().then(async (list) => {
       const stored = localStorage.getItem(STORAGE_KEY);
@@ -32,7 +34,10 @@ export default function ChatPage({ hasKb }) {
         setSelected(c.id);
       }
     });
-  }, [loadChats]);
+    if (hasKb) {
+      listKbs().then((r) => setKbs(r.kbs)).catch(() => {});
+    }
+  }, [loadChats, hasKb]);
 
   useEffect(() => {
     if (!selected) return;
@@ -65,16 +70,11 @@ export default function ChatPage({ hasKb }) {
   const handleTurnDone = () => { loadChats(); };
 
   const headExtra = hasKb && chat ? (
-    <label className="chat-kb-toggle" title={t.chats.useKbHint}>
-      <input
-        type="checkbox"
-        checked={chat.use_kb}
-        onChange={async (e) => {
-          setChat(await patchChat(chat.id, { use_kb: e.target.checked }));
-        }}
-      />
-      {t.chats.useKb}
-    </label>
+    <KbPicker
+      kbs={kbs}
+      value={chat.kb_ids ?? []}
+      onChange={async (ids) => setChat(await patchChat(chat.id, { kb_ids: ids }))}
+    />
   ) : null;
 
   return (
@@ -93,7 +93,7 @@ export default function ChatPage({ hasKb }) {
           onTurnDone={handleTurnDone}
           onNewChat={handleNew}
           headExtra={headExtra}
-          subtitle={chat.use_kb ? undefined : t.chats.general}
+          subtitle={chat.kb_ids?.length ? undefined : t.chats.general}
         />
       ) : null}
     </div>
