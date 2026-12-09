@@ -17,7 +17,16 @@ import tomllib
 from pathlib import Path
 from typing import Dict, Tuple, List
 
+import threading
+
 import pypdfium2 as pdfium
+
+# pdfium is not thread-safe: parallel requests crashed the whole process (native SIGTRAP).
+# Share docling's lock when it is installed so its conversions are serialized with ours.
+try:
+    from docling.utils.locks import pypdfium2_lock as PDFIUM_LOCK
+except ImportError:  # docling is an optional extra
+    PDFIUM_LOCK = threading.Lock()
 
 from kit.models import Certificate, Invoice, Line
 from kit.numbers import parse_decimal, parse_date
@@ -35,20 +44,16 @@ def _pdf_text(path: str | Path) -> str:
     path
         Path to the PDF file.
     """
-    doc = pdfium.PdfDocument(str(path))
-    try:
-        pages_text = [doc.get_page(i).get_textpage().get_text_range() for i in range(len(doc))]
-        return "\n".join(pages_text)
-    finally:
-        doc.close()
+    return "\n".join(_pdf_pages(path))
 
 
 def _pdf_pages(path: str | Path) -> List[str]:
-    doc = pdfium.PdfDocument(str(path))
-    try:
-        return [doc.get_page(i).get_textpage().get_text_range() for i in range(len(doc))]
-    finally:
-        doc.close()
+    with PDFIUM_LOCK:
+        doc = pdfium.PdfDocument(str(path))
+        try:
+            return [doc.get_page(i).get_textpage().get_text_range() for i in range(len(doc))]
+        finally:
+            doc.close()
 
 
 
