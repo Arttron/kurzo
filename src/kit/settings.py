@@ -13,13 +13,13 @@ from kit.ask_api import data_dir
 logger = logging.getLogger(__name__)
 
 EDITABLE = (
-    'chat.model', 'chat.history_turns', 'chat.kb_default',
+    'chat.history_turns', 'chat.kb_default',
     'kb.top_k', 'kb.docling.ocr.langs', 'kb.docling.ocr.force_full_page',
     'kb.rerank.rel_threshold',
-    'kb.watch.paths', 'kb.watch.interval_s',
+    'kb.watch.interval_s',
     'reconcile.vat_rate', 'reconcile.tolerance',
     'channels.telegram.enabled', 'channels.telegram.allowed_chat_ids',
-    'channels.telegram.use_kb', 'channels.telegram.quote_sources',
+    'channels.telegram.kb_ids', 'channels.telegram.quote_sources',
 )
 
 OCR_LANGS = ('lit', 'eng', 'rus')
@@ -135,10 +135,15 @@ def validate(path: str, value):
             expanded.append(ep)
         return expanded
 
-    elif path == 'chat.model':
-        if not isinstance(value, str) or not value.strip():
-            raise ValueError('chat.model must be a non-empty string')
-        return value.strip()
+    elif path == 'channels.telegram.kb_ids':
+        if not isinstance(value, list):  # empty list = answer without the knowledge bases
+            raise ValueError('channels.telegram.kb_ids must be a list of KB ids')
+        if len(value) != len(set(value)):
+            raise ValueError('channels.telegram.kb_ids must be a list of KB ids')
+        for item in value:
+            if not isinstance(item, str) or not item.strip():
+                raise ValueError('channels.telegram.kb_ids must be a list of KB ids')
+        return value
 
     # Everything else passes through (type checked by build_config)
     return value

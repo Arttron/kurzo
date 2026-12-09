@@ -63,20 +63,33 @@
         "enabled": false,
         "allowed_chat_ids": [],
         "use_kb": true,
+        "kb_ids": [
+          "main"
+        ],
         "quote_sources": false
       },
       "whatsapp": {
         "enabled": false,
         "allowed_chat_ids": [],
         "use_kb": true,
+        "kb_ids": [
+          "main"
+        ],
         "quote_sources": false
       },
       "viber": {
         "enabled": false,
         "allowed_chat_ids": [],
         "use_kb": true,
+        "kb_ids": [
+          "main"
+        ],
         "quote_sources": false
       }
+    },
+    "providers": {
+      "enabled": true,
+      "allow_remote": false
     }
   }
 }

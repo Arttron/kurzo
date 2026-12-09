@@ -58,12 +58,15 @@ DEFAULTS = {
                 "enabled": False,
                 "allowed_chat_ids": [],
                 "use_kb": True,
+                "kb_ids": ["main"],
                 "quote_sources": False,
             },
             # WhatsApp and Viber deliver messages by webhook: they need a public HTTPS address
-            "whatsapp": {"enabled": False, "allowed_chat_ids": [], "use_kb": True, "quote_sources": False},
-            "viber": {"enabled": False, "allowed_chat_ids": [], "use_kb": True, "quote_sources": False},
+            "whatsapp": {"enabled": False, "allowed_chat_ids": [], "use_kb": True, "kb_ids": ["main"], "quote_sources": False},
+            "viber": {"enabled": False, "allowed_chat_ids": [], "use_kb": True, "kb_ids": ["main"], "quote_sources": False},
         },
+        # model providers (Ollama / vLLM / SGLang / OpenAI-compatible URL); allow_remote lets customers use servers outside localhost/LAN
+        "providers": {"enabled": True, "allow_remote": False},
     },
 }
 

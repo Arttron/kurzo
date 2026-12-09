@@ -96,17 +96,26 @@ class TestValidation:
     def test_watch_paths_relative_rejected(self, data_dir):
         build = BuildConfig()
         svc = SettingsService(build)
-        with pytest.raises(ValueError, match='not an absolute path'):
-            svc.patch({'kb.watch.paths': ['relative']})
+        with pytest.raises(ValueError, match='not editable'):
+            svc.patch({'kb.watch.paths': ['/abs']})
 
     def test_watch_paths_tilde_expanded(self, data_dir):
         build = BuildConfig()
         svc = SettingsService(build)
-        svc.patch({'kb.watch.paths': ['~/Docs']})
-        stored = json.loads(settings_path().read_text())
-        expanded = stored['kb.watch.paths'][0]
-        assert os.path.isabs(expanded)
-        assert expanded != '~/Docs'
+        with pytest.raises(ValueError, match='not editable'):
+            svc.patch({'kb.watch.paths': ['~/Docs']})
+
+    def test_kb_ids_valid(self, data_dir):
+        build = BuildConfig()
+        svc = SettingsService(build)
+        svc.patch({'channels.telegram.kb_ids': ['main', 'x']})
+        assert build.get('channels.telegram.kb_ids') == ['main', 'x']
+
+    def test_kb_ids_invalid(self, data_dir):
+        build = BuildConfig()
+        svc = SettingsService(build)
+        with pytest.raises(ValueError, match='must be a list of KB ids'):
+            svc.patch({'channels.telegram.kb_ids': 'x'})
 
 
 class TestChannelToggle:

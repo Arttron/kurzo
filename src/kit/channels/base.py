@@ -145,7 +145,8 @@ class ChannelBot:
 
         chat = self.chats.find_external(self.channel, str(chat_id))
         if chat is None:
-            kb_ids = list(self.cfg('kb_ids', None) or (['main'] if self.cfg('use_kb', True) else []))
+            configured = self.cfg('kb_ids', None)  # an explicit [] means: no knowledge base
+            kb_ids = list(configured) if configured is not None else (['main'] if self.cfg('use_kb', True) else [])
             chat = self.chats.create(
                 title=f'{name or chat_id} ({self.channel.capitalize()})',
                 kb_ids=kb_ids,

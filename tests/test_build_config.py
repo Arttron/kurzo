@@ -38,6 +38,7 @@ def test_enabled_modules_default_order():
         "kb.watch",
         "reconcile",
         "channels",
+        "providers",
     ]
     assert BuildConfig().enabled_modules() == expected
 
