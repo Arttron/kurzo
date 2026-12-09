@@ -55,10 +55,11 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
                     get_watcher().start()
 
         if warmup_on_start and search:
+            # before serving: importing transformers from several threads at once fails
+            # (request threads, folder watchers, the warm-up thread)
+            convert.preload_imports(build)
+
             def _warm():
-                # one thread, in order: importing transformers from two threads at once fails
-                # (docling preload, watcher conversions, reranker)
-                convert.preload(build)
                 _start_watchers()
                 warmup(get_index())
 

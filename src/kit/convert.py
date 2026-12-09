@@ -34,6 +34,21 @@ def preload(build=None) -> None:
         from transformers import AutoImageProcessor, AutoModelForObjectDetection  # noqa: F401
 
 
+def preload_imports(build=None) -> None:
+    """Import docling/transformers and sentence-transformers once, before the server takes requests.
+
+    Request threads, folder watchers and the warm-up thread all import them lazily; doing that
+    from several threads at once fails with "cannot import name ...". Called synchronously at startup.
+    """
+    from kit.build_config import BuildConfig
+
+    build = build or BuildConfig()
+    preload(build)
+    if build.enabled('kb.rerank') and importlib.util.find_spec('sentence_transformers') is not None:
+        with _import_lock:
+            import sentence_transformers  # noqa: F401
+
+
 def tessdata_dir() -> Path:
     from kit.ask_api import data_dir
     return data_dir() / 'tessdata'
