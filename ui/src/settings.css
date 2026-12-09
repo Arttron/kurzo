@@ -118,3 +118,14 @@
 	font-size: 14px;
 	margin: 0;
 }
+
+.set-provider {
+	display: grid;
+	gap: 12px;
+	padding-bottom: 16px;
+	border-bottom: 1px solid var(--border);
+}
+
+.set-provider:last-of-type {
+	border-bottom: none;
+}
