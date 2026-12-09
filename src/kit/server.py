@@ -23,6 +23,8 @@ from kit.multi_search import multi_excerpts
 from kit.kb_watch import KbWatcher
 from kit.kb_watchers import KbWatchers
 from kit.kbs_api import create_kbs_router
+from kit.providers_api import create_providers_router
+from kit.reindex import Reindexer
 from kit.system_info import create_system_router
 from kit.settings import SettingsService
 from kit.settings_api import create_settings_router
@@ -215,6 +217,11 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
         return app.state.settings
 
     app.include_router(create_settings_router(get_settings_service))
+
+    # --- model providers -----------------------------------------------------
+    if build.enabled('providers'):
+        app.state.reindexer = Reindexer(get_registry, build) if multi else None
+        app.include_router(create_providers_router(build, app.state.reindexer))
 
     if build.enabled('reconcile'):
         @app.post('/api/reconcile')
