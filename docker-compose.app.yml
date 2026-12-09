@@ -1,0 +1,33 @@
+# Run the kit with Docker:  docker compose -f docker-compose.app.yml up -d
+# Open http://127.0.0.1:8710 . The first start downloads the models (about 10 GB) and can take a while.
+# Data (documents, chats, models) lives in the named volumes; `docker compose down` keeps them.
+# GPU: uncomment the `deploy` block of the ollama service (NVIDIA Container Toolkit required).
+services:
+  kit:
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+    depends_on:
+      - ollama
+    environment:
+      KIT_OLLAMA_URL: http://ollama:11434
+    ports:
+      - "127.0.0.1:8710:8710"   # local only; change the left side to expose it on your network on purpose
+    volumes:
+      - kit-data:/data
+    restart: unless-stopped
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+volumes:
+  kit-data: {}
+  ollama: {}
