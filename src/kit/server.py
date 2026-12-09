@@ -45,18 +45,24 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
 
     @asynccontextmanager
     async def lifespan(app):
+        def _start_watchers():
+            if watch_on_start and search and build.enabled('kb.watch'):
+                if multi:
+                    get_watchers().start_all()
+                else:
+                    get_watcher().start()
+
         if warmup_on_start and search:
             def _warm():
-                convert.preload(build)  # before the reranker: both import transformers
+                # one thread, in order: importing transformers from two threads at once fails
+                # (docling preload, watcher conversions, reranker)
+                convert.preload(build)
+                _start_watchers()
                 warmup(get_index())
 
             threading.Thread(target=_warm, daemon=True).start()
-
-        if watch_on_start and search and build.enabled('kb.watch'):
-            if multi:
-                get_watchers().start_all()
-            else:
-                get_watcher().start()
+        else:
+            _start_watchers()
 
         if channels_on_start and app.state.channels is not None:
             def _start_channels():

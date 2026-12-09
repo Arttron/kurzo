@@ -83,7 +83,7 @@ export default function KbForm({ initial, onSubmit, onCancel }) {
 				<legend>{t.kbs.ocrLangs}</legend>
 				<div className="kb-form-row">
 					{['lit', 'eng', 'rus'].map((lang) => (
-						<label key={lang}>
+						<label key={lang} className="kb-check">
 							<input type="checkbox" checked={ocrLangs.includes(lang)} onChange={() => toggleLang(lang)} />
 							{t.kbs.langs[lang]}
 						</label>
@@ -91,7 +91,7 @@ export default function KbForm({ initial, onSubmit, onCancel }) {
 				</div>
 			</fieldset>
 
-			<label>
+			<label className="kb-check">
 				<input type="checkbox" checked={fullPage} onChange={(e) => setFullPage(e.target.checked)} />
 				{t.kbs.fullPage}
 			</label>

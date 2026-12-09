@@ -334,7 +334,7 @@ class KbRegistry:
             p = validate_params(params)
             existing = self._existing_ids()
             kb_id = _slug_from_name(p['name'], existing)
-            meta = new_meta(self._build, p['name'], p.get('description', ''), **{k: v for k, v in p.items() if k != 'name'})
+            meta = new_meta(self._build, p['name'], p.get('description', ''), **{k: v for k, v in p.items() if k not in ('name', 'description')})
             meta['id'] = kb_id
             kb_path = self._root / kb_id
             kb_path.mkdir(parents=True, exist_ok=True)

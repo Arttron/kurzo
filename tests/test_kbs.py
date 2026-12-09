@@ -239,3 +239,13 @@ def test_migrate_legacy_moves_sqlite_wal_files(tmp_path):
     for suffix in ('', '-wal', '-shm'):
         assert (tmp_path / 'kbs' / 'main' / ('index.sqlite' + suffix)).exists()
         assert not (tmp_path / ('index.sqlite' + suffix)).exists()
+
+
+def test_create_with_description(tmp_path):
+    from kit.build_config import BuildConfig
+    from kit.kbs import KbRegistry
+    reg = KbRegistry(BuildConfig(), root=tmp_path / 'kbs')
+    meta = reg.create({'name': 'Sutartys ir aktai', 'description': 'Klientų sutartys', 'ocr_langs': ['lit']})
+    assert meta['id'] == 'sutartys-ir-aktai'
+    assert meta['description'] == 'Klientų sutartys'
+    assert meta['ocr_langs'] == ['lit']
