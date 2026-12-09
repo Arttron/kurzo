@@ -7,6 +7,7 @@ import ReconcilePage from './pages/ReconcilePage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
 import SystemSection from './components/settings/SystemSection.jsx';
 import ModelsSection from './components/settings/ModelsSection.jsx';
+import ChannelsSection from './components/settings/ChannelsSection.jsx';
 import './nav.css';
 
 const MODULES = __KIT_BUILD__.modules;
@@ -47,7 +48,7 @@ export default function App() {
         {current === 'chat' ? <ChatPage hasKb={HAS_KB} /> : null}
         {current === 'kb' ? <KbPage /> : null}
         {current === 'reconcile' ? <ReconcilePage hasKb={HAS_KB} hasChat={HAS_CHAT} /> : null}
-        {current === 'settings' ? <SettingsPage sections={[{ key: 'models', label: t.settings.models, render: () => <ModelsSection /> }, { key: 'system', label: t.settings.system, render: () => <SystemSection /> }]} /> : null}
+        {current === 'settings' ? <SettingsPage sections={[{ key: 'models', label: t.settings.models, render: () => <ModelsSection /> }, ...(MODULES.channels?.enabled ? [{ key: 'channels', label: t.settings.channels, render: () => <ChannelsSection /> }] : []), { key: 'system', label: t.settings.system, render: () => <SystemSection /> }]} /> : null}
       </main>
     </div>
   );

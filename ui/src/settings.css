@@ -129,3 +129,44 @@
 .set-provider:last-of-type {
 	border-bottom: none;
 }
+
+.set-check {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 14px;
+	cursor: pointer;
+}
+
+.set-check input {
+	accent-color: var(--accent);
+}
+
+.set-panel fieldset {
+	border: none;
+	padding: 0;
+	margin: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.set-panel legend {
+	font-weight: 600;
+	font-size: 14px;
+	margin-bottom: 6px;
+}
+
+.set-panel h4 {
+	margin: 4px 0 0;
+	font-size: 14px;
+}
+
+.set-panel ul {
+	margin: 0;
+	padding-left: 18px;
+}
+
+.set-channels { display: flex; flex-direction: column; gap: 16px; }
+.set-channels .set-provider { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.set-channels .set-field { align-self: stretch; }
