@@ -113,7 +113,7 @@ def defaults(build: BuildConfig) -> dict:
         'chat': {
             'kind': 'ollama',
             'url': ollama_url,
-            'model': build.get('chat.model') or 'qwen3:14b',
+            'model': os.environ.get('KIT_CHAT_MODEL', '').strip() or build.get('chat.model') or 'qwen3:14b',
         },
         'embed': {
             'kind': 'ollama',
@@ -157,6 +157,21 @@ def validate(cfg: dict, build: BuildConfig) -> dict:
 
 _cache: dict = {}
 _lock = threading.Lock()
+_active_build = None
+
+
+def configure(build) -> None:
+    """Called by the server: from now on chat/embed calls use the saved providers."""
+    global _active_build
+    _active_build = build
+    _cache.clear()
+
+
+def active(role: str) -> dict | None:
+    """Provider config (with api_key) for *role*, or None when the server did not configure providers."""
+    if _active_build is None:
+        return None
+    return current(_active_build, role)
 
 
 def load(build: BuildConfig) -> dict:

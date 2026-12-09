@@ -205,6 +205,10 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
 
     app.state.settings = SettingsService(build, on_settings_change) if load_settings else None
 
+    if load_settings:
+        from kit import providers
+        providers.configure(build)
+
     def get_settings_service():
         if app.state.settings is None:
             app.state.settings = SettingsService(build, on_settings_change)

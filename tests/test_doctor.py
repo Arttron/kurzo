@@ -30,6 +30,8 @@ def test_check_no_internet_online(monkeypatch):
 
 def test_cli_offline_success(monkeypatch):
     monkeypatch.setattr('kit.cli.run_offline_checks', lambda: [('a', True)])
+    # readiness depends on the machine (models, tessdata): keep the test host-independent
+    monkeypatch.setattr('kit.cli.readiness_checks', lambda build: [('b', True)])
     assert main(['doctor', '--offline']) == 0
 
 def test_cli_offline_failure(monkeypatch):

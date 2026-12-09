@@ -121,6 +121,22 @@ def _stream_ollama(
         raise ChatError(f"{endpoint}: bad response: {exc}") from exc
 
 
+def _stream(messages, model, url, timeout):
+    """Use the configured provider unless the caller passed model/url explicitly."""
+    from kit import providers
+    try:
+        cfg = providers.active('chat') if (model is None and url is None) else None
+    except providers.ProviderError as exc:
+        raise ChatError(str(exc)) from exc
+    if cfg is None:
+        yield from _stream_ollama(messages, model or chat_model(), url or get_settings().ollama_url, timeout)
+        return
+    try:
+        yield from providers.stream_chat(cfg, messages, timeout=timeout)
+    except providers.ProviderError as exc:
+        raise ChatError(str(exc)) from exc
+
+
 def stream_answer(
     question: str,
     excerpts: list[Excerpt],
@@ -134,11 +150,8 @@ def stream_answer(
         yield NO_ANSWER
         return
 
-    model = model or chat_model()
-    base = url or get_settings().ollama_url
-
-    yield from _stream_ollama(
-        build_messages(question, excerpts, lang=lang), model, base, timeout
+    yield from _stream(
+        build_messages(question, excerpts, lang=lang), model, url, timeout
     )
 
 
@@ -185,11 +198,8 @@ def stream_chat(
         yield NO_ANSWER
         return
 
-    model = model or chat_model()
-    base = url or get_settings().ollama_url
-
-    yield from _stream_ollama(
-        build_chat_messages(question, history, excerpts, lang=lang), model, base, timeout
+    yield from _stream(
+        build_chat_messages(question, history, excerpts, lang=lang), model, url, timeout
     )
 
 

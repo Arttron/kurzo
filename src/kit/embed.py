@@ -17,13 +17,26 @@ class EmbeddingError(RuntimeError):
 
 def embed(
     texts: List[str],
-    model: str = EMBED_MODEL,
+    model: str | None = None,
     url: str | None = None,
     batch_size: int = 32,
     timeout: float = 120.0,
 ) -> List[List[float]]:
     if not texts:
         return []
+
+    if model is None and url is None:
+        from kit import providers
+        try:
+            cfg = providers.active('embed')
+        except providers.ProviderError as exc:
+            raise EmbeddingError(str(exc)) from exc
+        if cfg is not None:
+            try:
+                return providers.embed(cfg, texts, timeout=timeout, batch_size=batch_size)
+            except providers.ProviderError as exc:
+                raise EmbeddingError(str(exc)) from exc
+    model = model or EMBED_MODEL
 
     base = url or get_settings().ollama_url
     endpoint = f"{base}/api/embed"
