@@ -33,6 +33,9 @@ uv run python -c "from kit.build_config import load_build_config as l; print(' '
 cp scripts/kit-install.sh "$STAGE/$NAME/Install Local AI Kit.command"
 chmod +x "$STAGE/$NAME/Install Local AI Kit.command"
 cp scripts/kit-uninstall.sh "$STAGE/$NAME/Uninstall Local AI Kit.command"
+cp scripts/kit-install-linux.sh "$STAGE/$NAME/install-linux.sh"
+cp scripts/kit-uninstall-linux.sh "$STAGE/$NAME/uninstall-linux.sh"
+chmod +x "$STAGE/$NAME/install-linux.sh" "$STAGE/$NAME/uninstall-linux.sh"
 rm -rf "$STAGE/$NAME/tests" "$STAGE/$NAME/ui" "$STAGE/$NAME/Local-AI-Kit-Implementation-Plan-v2-EN.md"
 
 mkdir -p dist

@@ -11,10 +11,11 @@ from fastapi.responses import StreamingResponse
 from kit import chat
 from kit.build_config import BuildConfig
 from kit.chat import ChatError, Excerpt
+from kit.platform_paths import default_data_dir
 from kit.search import SearchIndex
 from kit.store import Store
 
-DEFAULT_DATA_DIR = Path.home() / 'Library' / 'Application Support' / 'LocalAIKit'
+DEFAULT_DATA_DIR = default_data_dir()
 
 
 def data_dir() -> Path:

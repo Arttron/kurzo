@@ -7,5 +7,7 @@ COPY pyproject.toml uv.lock /app/
 COPY src /app/src
 COPY tests /app/tests
 COPY demo /app/demo
+COPY scripts /app/scripts
+COPY profiles /app/profiles
 RUN uv sync --frozen
 CMD ["uv","run","pytest","-q"]

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from kit.platform_paths import pick_torch_device
 from kit.store import StoredChunk
 
 RERANK_MODEL = "BAAI/bge-reranker-v2-m3"
@@ -27,10 +28,7 @@ class CrossEncoderScorer:
             import torch
             from sentence_transformers import CrossEncoder
 
-            device = (
-                self.device
-                or ("mps" if torch.backends.mps.is_available() else "cpu")
-            )
+            device = self.device or pick_torch_device(torch)
             self._model = CrossEncoder(
                 self.model_name, device=device, max_length=self.max_length
             )

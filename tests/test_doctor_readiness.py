@@ -2,6 +2,10 @@
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import importlib.util
+
+import pytest
+
 from kit.build_config import BuildConfig
 from kit.doctor import _hf_cached, readiness_checks
 
@@ -14,6 +18,10 @@ class _Resp:
 # _hf_cached
 # -----------------------------------------------------------------------
 
+@pytest.mark.skipif(
+    importlib.util.find_spec('huggingface_hub') is None,
+    reason='needs the rerank/docling extra',
+)
 def test_hf_cached_true(monkeypatch):
     monkeypatch.setattr(
         'huggingface_hub.try_to_load_from_cache', lambda *a, **kw: '/cached/path'
@@ -21,6 +29,10 @@ def test_hf_cached_true(monkeypatch):
     assert _hf_cached('any/repo') is True
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec('huggingface_hub') is None,
+    reason='needs the rerank/docling extra',
+)
 def test_hf_cached_false(monkeypatch):
     monkeypatch.setattr(
         'huggingface_hub.try_to_load_from_cache', lambda *a, **kw: None

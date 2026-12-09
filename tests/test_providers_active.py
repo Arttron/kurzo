@@ -57,7 +57,8 @@ class _FakeURLOpen:
 # 1. Not configured: falls through to Ollama
 # ------------------------------------------------------------------
 
-def test_stream_chat_not_configured_uses_ollama():
+def test_stream_chat_not_configured_uses_ollama(monkeypatch):
+    monkeypatch.delenv('KIT_OLLAMA_URL', raising=False)
     fake = _FakeURLOpen()
     ollama_lines = [
         json.dumps({"message": {"content": "hello"}, "done": False}).encode(),
