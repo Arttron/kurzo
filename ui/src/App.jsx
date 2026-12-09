@@ -1,4 +1,4 @@
-import { useI18n } from './i18n.jsx';
+import { useI18n, LangSwitch } from './i18n.jsx';
 import { useRoute } from './route.js';
 import AppNav from './components/AppNav.jsx';
 import ChatPage from './pages/ChatPage.jsx';
@@ -43,6 +43,7 @@ export default function App() {
       <AppNav items={items} current={current} />
       <main className="app">
         <header className="app-header">
+          <div className="header-lang"><LangSwitch /></div>
           <h1>{items.find((i) => i.route === current)?.label ?? t.ui.title}</h1>
           <p className="subtitle">{subtitle}</p>
         </header>

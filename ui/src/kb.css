@@ -353,3 +353,8 @@
   margin: 0;
   font-size: 14px;
 }
+
+@media (max-width: 800px) {
+  .kbs-page > *, .kb-form { min-width: 0; }
+  .kb-form { width: 100%; box-sizing: border-box; }
+}

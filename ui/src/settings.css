@@ -172,3 +172,7 @@
 .set-channels .set-field { align-self: stretch; }
 
 .set-general { display: grid; gap: 14px; max-width: 520px; }
+
+.set-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.set-table-wrap { overflow-x: auto; }
+@media (max-width: 640px) { .set-dl { grid-template-columns: 1fr; gap: 0 16px; } .set-dl dd { margin-bottom: 8px; } }

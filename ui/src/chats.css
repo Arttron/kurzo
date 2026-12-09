@@ -213,3 +213,10 @@
   color: var(--muted);
   font-size: 12px;
 }
+
+@media (max-width: 899px) {
+  .chat-list { padding: 12px; }
+  .chat-list ul, .chat-list .chat-items { max-height: 150px; overflow-y: auto; }
+  .kb-picker-menu { right: auto; left: 0; min-width: 0; width: max-content; max-width: calc(100vw - 48px); }
+  .kb-picker-btn { max-width: 120px; }
+}

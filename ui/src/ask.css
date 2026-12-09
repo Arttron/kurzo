@@ -354,3 +354,10 @@
     font-size: 16px;
   }
 }
+
+@media (max-width: 640px) {
+  .chat-head { gap: 8px; }
+  .chat-head .chat-spacer { display: none; }
+  .chat-head .kb-picker { margin-left: auto; }
+  .chat-head .chat-sub { display: none; }
+}
