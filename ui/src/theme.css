@@ -114,3 +114,6 @@ body { font-size: 14px; background: var(--bg); color: var(--text); }
 .result { margin: 0 0 20px; }
 .empty { padding: 32px 0; }
 .dropzone-actions { gap: 14px; }
+
+.lang-select { background: var(--bg-elev); color: var(--text); border: none; border-radius: var(--radius-pill); box-shadow: var(--inset-sm); font-size: 12px; font-weight: 600; padding: 6px 10px; cursor: pointer; }
+.lang-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

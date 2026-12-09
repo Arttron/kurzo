@@ -5,13 +5,13 @@ const BUILD = typeof __KIT_BUILD__ !== 'undefined' ? __KIT_BUILD__ : null;
 export const LANGS = BUILD ? BUILD.languages : ['lt', 'en', 'ru'];
 const FALLBACK = BUILD ? BUILD.default_language : 'lt';
 
+const LANG_NAMES = { lt: 'Lietuvių', en: 'English', ru: 'Русский' };
+
 function initialLang() {
   try {
     const saved = localStorage.getItem('kit.lang');
     if (saved && LANGS.includes(saved)) return saved;
   } catch { /* storage unavailable */ }
-  const browser = navigator.language.toLowerCase().slice(0, 2);
-  if (LANGS.includes(browser)) return browser;
   return FALLBACK;
 }
 
@@ -47,18 +47,15 @@ export function LangSwitch() {
   const { lang, setLang, t, languages } = useI18n();
   if (languages.length < 2) return null;
   return (
-    <div className="lang-switch" role="group" aria-label={t.ui.language}>
+    <select
+      className="lang-select"
+      value={lang}
+      aria-label={t.ui.language}
+      onChange={(e) => setLang(e.target.value)}
+    >
       {languages.map((l) => (
-        <button
-          key={l}
-          type="button"
-          className={l === lang ? 'lang-btn lang-on' : 'lang-btn'}
-          aria-pressed={l === lang}
-          onClick={() => setLang(l)}
-        >
-          {l.toUpperCase()}
-        </button>
+        <option key={l} value={l}>{LANG_NAMES[l] ?? l.toUpperCase()}</option>
       ))}
-    </div>
+    </select>
   );
 }
