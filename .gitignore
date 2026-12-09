@@ -6,3 +6,8 @@ ui/node_modules/
 ui/dist/
 src/kit/static/
 dist/
+
+# Internal notes and plans (not part of the public code)
+CLAUDE.md
+Local-AI-Kit-Implementation-Plan-v2-EN.md
+docs/clean-mac-test.md
