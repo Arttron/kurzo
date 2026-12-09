@@ -35,16 +35,20 @@ def chats_path() -> Path:
     return data_dir() / 'chats.sqlite'
 
 
-def make_index(build: BuildConfig | None = None) -> SearchIndex:
+def make_scorer(build: BuildConfig | None = None):
     build = build or BuildConfig()
-    scorer = None
     if build.enabled('kb.rerank') and importlib.util.find_spec('sentence_transformers') is not None:
         from kit.rerank import CrossEncoderScorer
 
-        scorer = CrossEncoderScorer(model_name=build.get('kb.rerank.model'))
+        return CrossEncoderScorer(model_name=build.get('kb.rerank.model'))
+    return None
+
+
+def make_index(build: BuildConfig | None = None) -> SearchIndex:
+    build = build or BuildConfig()
     return SearchIndex(
         Store(data_dir() / 'index.sqlite'),
-        scorer=scorer,
+        scorer=make_scorer(build),
         top_k=build.get('kb.top_k'),
         rel_threshold=build.get('kb.rerank.rel_threshold'),
     )

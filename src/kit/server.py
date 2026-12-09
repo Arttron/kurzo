@@ -10,7 +10,7 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 
 from kit import convert, service
-from kit.ask_api import create_router, kb_dir, make_index, warmup, chats_path
+from kit.ask_api import create_router, data_dir, kb_dir, make_index, make_scorer, warmup, chats_path
 from kit.build_config import BuildConfig, load_build_config
 from kit.channels.manager import ChannelManager
 from kit.channels_api import create_channels_router
@@ -18,6 +18,8 @@ from kit.chats import ChatStore
 from kit.chats_api import create_chats_router
 from kit.kb_api import create_kb_router
 from kit.kb_store import KbStore
+from kit.kbs import DEFAULT_ID, RECONCILE_ID, KbRegistry, kbs_root
+from kit.multi_search import multi_excerpts
 from kit.kb_watch import KbWatcher
 from kit.system_info import create_system_router
 from kit.settings import SettingsService
@@ -27,7 +29,7 @@ HOST = '127.0.0.1'
 PORT = 8710
 
 
-def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: bool = False, watch_on_start: bool = False, build: BuildConfig | None = None, chats=None, channels_on_start: bool = False, load_settings: bool = False) -> FastAPI:
+def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: bool = False, watch_on_start: bool = False, build: BuildConfig | None = None, chats=None, channels_on_start: bool = False, load_settings: bool = False, registry=None) -> FastAPI:
     """Build the app. `index` is a SearchIndex (created lazily when None).
 
     auto_index: also add files from /api/reconcile and /api/demo to the search index.
@@ -76,15 +78,30 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
     app.state.build = build
     app.state.watcher = None
     app.state.channels = None
+    app.state.registry = registry
+    registry_lock = threading.Lock()
+    legacy = index is not None  # tests inject a single index
+    multi = search and not legacy
+
+    def get_registry():
+        with registry_lock:
+            if app.state.registry is None:
+                reg = KbRegistry(build, kbs_root(), scorer=make_scorer(build))
+                reg.migrate_legacy(kb_dir(), data_dir() / 'index.sqlite', list(build.get('kb.watch.paths', []) or []))
+                reg.ensure_defaults()
+                app.state.registry = reg
+            return app.state.registry
+
+    excerpts_fn = (lambda ids, q, run: multi_excerpts(get_registry(), ids, q, run)) if multi else None
 
     def get_index():
         if app.state.index is None:
-            app.state.index = make_index(build)
+            return get_registry().index(DEFAULT_ID)
         return app.state.index
 
     def get_kb():
         if app.state.kb is None:
-            app.state.kb = KbStore(kb_dir())
+            return get_registry().store(DEFAULT_ID)
         return app.state.kb
 
     def get_chats():
@@ -102,7 +119,7 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
     # --- channels ----------------------------------------------------------
     if build.enabled('channels'):
         app.state.channels = ChannelManager(
-            build, get_chats, get_index if search else None
+            build, get_chats, get_index if search else None, excerpts_fn=excerpts_fn
         )
         app.include_router(create_channels_router(lambda: app.state.channels))
     else:
@@ -113,7 +130,7 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
             return
         for path in paths:
             try:
-                get_index().index_file(path)
+                (app.state.index if legacy else get_registry().index(RECONCILE_ID)).index_file(path)
             except ValueError:
                 pass  # unsupported file types are simply not searchable
 
@@ -123,7 +140,7 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
         app.include_router(create_kb_router(get_index, get_kb, build, get_watcher if watch_available else None))
 
     if build.enabled('chat'):
-        app.include_router(create_chats_router(get_chats, get_index if search else None, lambda: app.state.runs, build))
+        app.include_router(create_chats_router(get_chats, get_index if search else None, lambda: app.state.runs, build, excerpts_fn=excerpts_fn))
 
     @app.get('/api/health')
     async def health():
