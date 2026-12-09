@@ -21,6 +21,8 @@ from kit.kb_store import KbStore
 from kit.kbs import DEFAULT_ID, RECONCILE_ID, KbRegistry, kbs_root
 from kit.multi_search import multi_excerpts
 from kit.kb_watch import KbWatcher
+from kit.kb_watchers import KbWatchers
+from kit.kbs_api import create_kbs_router
 from kit.system_info import create_system_router
 from kit.settings import SettingsService
 from kit.settings_api import create_settings_router
@@ -51,7 +53,10 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
             threading.Thread(target=_warm, daemon=True).start()
 
         if watch_on_start and search and build.enabled('kb.watch'):
-            get_watcher().start()
+            if multi:
+                get_watchers().start_all()
+            else:
+                get_watcher().start()
 
         if channels_on_start and app.state.channels is not None:
             def _start_channels():
@@ -63,6 +68,9 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
 
         if app.state.channels is not None:
             app.state.channels.stop()
+
+        if app.state.watchers is not None:
+            app.state.watchers.stop_all()
 
         if app.state.watcher is not None:
             app.state.watcher.stop()
@@ -94,6 +102,13 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
 
     excerpts_fn = (lambda ids, q, run: multi_excerpts(get_registry(), ids, q, run)) if multi else None
 
+    app.state.watchers = None
+
+    def get_watchers():
+        if app.state.watchers is None:
+            app.state.watchers = KbWatchers(get_registry(), build)
+        return app.state.watchers
+
     def get_index():
         if app.state.index is None:
             return get_registry().index(DEFAULT_ID)
@@ -112,6 +127,8 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
         return app.state.chats
 
     def get_watcher():
+        if multi:
+            return get_watchers().get(DEFAULT_ID)
         if app.state.watcher is None:
             app.state.watcher = KbWatcher(get_kb(), get_index, build)
         return app.state.watcher
@@ -138,6 +155,12 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
         app.include_router(create_router(get_index, lambda: app.state.runs))
         watch_available = build.enabled('kb.watch')
         app.include_router(create_kb_router(get_index, get_kb, build, get_watcher if watch_available else None))
+        if multi:
+            app.include_router(create_kbs_router(
+                get_registry, build,
+                (lambda kb_id: get_watchers().get(kb_id)) if watch_available else None,
+                on_change=lambda kb_id, ev: get_watchers().on_change(kb_id, ev),
+            ))
 
     if build.enabled('chat'):
         app.include_router(create_chats_router(get_chats, get_index if search else None, lambda: app.state.runs, build, excerpts_fn=excerpts_fn))
@@ -158,11 +181,17 @@ def create_app(index=None, kb=None, auto_index: bool = False, warmup_on_start: b
     def on_settings_change(keys):
         if any(k.startswith('kb.docling') for k in keys):
             convert._converter_cache.clear()
-        if any(k.startswith('kb.watch') for k in keys) and app.state.watcher is not None:
-            app.state.watcher.stop()
-            app.state.watcher = None
-            if search and build.enabled('kb.watch'):
-                get_watcher().start()
+        if any(k.startswith('kb.watch') for k in keys):
+            if multi:
+                if app.state.watchers is not None:
+                    app.state.watchers.stop_all()
+                    if build.enabled('kb.watch'):
+                        app.state.watchers.start_all()
+            elif app.state.watcher is not None:
+                app.state.watcher.stop()
+                app.state.watcher = None
+                if search and build.enabled('kb.watch'):
+                    get_watcher().start()
         if 'channels.telegram.enabled' in keys and app.state.channels is not None:
             app.state.channels.stop()
             if build.enabled('channels.telegram'):

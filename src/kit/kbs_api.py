@@ -7,6 +7,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 
 from kit.build_config import BuildConfig
 from kit.kb_store import KbStore
+from kit.kbs import DEFAULT_ID
 
 
 def create_kbs_router(get_registry, build: BuildConfig, get_watcher=None, on_change=None) -> APIRouter:
@@ -58,7 +59,7 @@ def create_kbs_router(get_registry, build: BuildConfig, get_watcher=None, on_cha
         meta = get_registry().get(kb_id)
         if meta is None:
             raise HTTPException(status_code=404, detail='KB not found')
-        if meta.get('system'):
+        if meta.get('system') or kb_id == DEFAULT_ID:
             raise HTTPException(status_code=409, detail='System KB cannot be deleted')
         if on_change is not None:
             on_change(kb_id, 'deleted')

@@ -227,7 +227,11 @@ class KbRegistry:
                 shutil.move(str(legacy_dir / 'md'), str(kb_path / 'md'))
             # Move index
             if legacy_index.exists():
-                shutil.move(str(legacy_index), str(kb_path / 'index.sqlite'))
+                # SQLite in WAL mode: the -wal/-shm files hold data not yet in the main file
+                for suffix in ('', '-wal', '-shm'):
+                    src = Path(str(legacy_index) + suffix)
+                    if src.exists():
+                        shutil.move(str(src), str(kb_path / ('index.sqlite' + suffix)))
             # Move watch state
             legacy_watch = legacy_dir / 'watch.json'
             if legacy_watch.exists():
