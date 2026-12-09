@@ -169,3 +169,148 @@
   font-size: 12px;
   word-break: break-all;
 }
+
+/* KB registry page layout */
+.kbs-page {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 800px) {
+  .kbs-page {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* KB list sidebar */
+.kbs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kbs-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kbs-list-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.kbs-list ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kbs-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kbs-open {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.kbs-item.is-active .kbs-open {
+  box-shadow: var(--inset-sm);
+}
+
+.kbs-item.is-active .kbs-name {
+  color: var(--accent);
+}
+
+.kbs-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kbs-desc {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kbs-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* KB form */
+.kb-form {
+  display: grid;
+  gap: 12px;
+}
+
+.kb-form h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.kb-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.kb-form input[type="text"],
+.kb-form input[type="number"],
+.kb-form textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elev-1);
+  color: var(--fg);
+  box-sizing: border-box;
+}
+
+.kb-form fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.kb-form legend {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.kb-form-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.kb-form .error {
+  color: var(--danger);
+  margin: 0;
+  font-size: 14px;
+}
