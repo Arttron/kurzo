@@ -126,3 +126,64 @@ export async function patchChat(id, body = {}) {
 export async function deleteChat(id) {
 	return parse(await fetch(`/api/chats/${encodeURIComponent(id)}`, { method: 'DELETE' }));
 }
+
+async function send(url, method, body) {
+	return parse(await fetch(url, {
+		method,
+		headers: { 'Content-Type': 'application/json' },
+		body: body === undefined ? undefined : JSON.stringify(body),
+	}));
+}
+
+// --- Settings ---
+export async function getSettings() {
+	return send('/api/settings', 'GET');
+}
+export async function patchSettings(changes) {
+	return send('/api/settings', 'PATCH', changes);
+}
+export async function resetSettings(keys) {
+	return send('/api/settings/reset', 'POST', { keys });
+}
+
+// --- System ---
+export async function getSystem() {
+	return send('/api/system', 'GET');
+}
+
+// --- Providers ---
+export async function getProviders() {
+	return send('/api/providers', 'GET');
+}
+export async function putProvider(role, cfg) {
+	return send(`/api/providers/${encodeURIComponent(role)}`, 'PUT', cfg);
+}
+export async function putProviderKey(role, apiKey) {
+	return send(`/api/providers/${encodeURIComponent(role)}/key`, 'PUT', { api_key: apiKey });
+}
+export async function deleteProviderKey(role) {
+	return send(`/api/providers/${encodeURIComponent(role)}/key`, 'DELETE');
+}
+export async function testProvider(role, body = {}) {
+	return send(`/api/providers/${encodeURIComponent(role)}/test`, 'POST', body);
+}
+export async function startReindex() {
+	return send('/api/providers/reindex', 'POST');
+}
+
+// --- Channels ---
+export async function getChannels() {
+	return send('/api/channels', 'GET');
+}
+export async function putTelegramToken(token) {
+	return send('/api/channels/telegram/token', 'PUT', { token });
+}
+export async function deleteTelegramToken() {
+	return send('/api/channels/telegram/token', 'DELETE');
+}
+export async function newPairingCode() {
+	return send('/api/channels/telegram/pairing-code', 'POST');
+}
+export async function unpairTelegram(chatId) {
+	return send(`/api/channels/telegram/paired/${encodeURIComponent(chatId)}`, 'DELETE');
+}

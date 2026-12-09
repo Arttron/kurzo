@@ -4,6 +4,8 @@ import AppNav from './components/AppNav.jsx';
 import ChatPage from './pages/ChatPage.jsx';
 import KbPage from './pages/KbPage.jsx';
 import ReconcilePage from './pages/ReconcilePage.jsx';
+import SettingsPage from './pages/SettingsPage.jsx';
+import SystemSection from './components/settings/SystemSection.jsx';
 import './nav.css';
 
 const MODULES = __KIT_BUILD__.modules;
@@ -18,6 +20,7 @@ export default function App() {
   if (HAS_CHAT) items.push({ route: 'chat', icon: '💬', label: t.nav.chat });
   if (HAS_KB) items.push({ route: 'kb', icon: '📚', label: t.nav.kb });
   if (HAS_RECONCILE) items.push({ route: 'reconcile', icon: '🧾', label: t.nav.reconcile });
+  items.push({ route: 'settings', icon: '⚙️', label: t.nav.settings });
 
   const defaultRoute = items.length > 0 ? items[0].route : 'reconcile';
   const route = useRoute(defaultRoute);
@@ -43,6 +46,7 @@ export default function App() {
         {current === 'chat' ? <ChatPage hasKb={HAS_KB} /> : null}
         {current === 'kb' ? <KbPage /> : null}
         {current === 'reconcile' ? <ReconcilePage hasKb={HAS_KB} hasChat={HAS_CHAT} /> : null}
+        {current === 'settings' ? <SettingsPage sections={[{ key: 'system', label: t.settings.system, render: () => <SystemSection /> }]} /> : null}
       </main>
     </div>
   );
